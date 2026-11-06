@@ -1,0 +1,149 @@
+namespace libQBAvalonia.DialogServices;
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using libQBAvalonia.Attributes;
+
+[DISingleton<IDialogService>]
+public class DialogService
+    : IDialogService
+{
+    private static Window? MainWindow
+        => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+
+    #region CommonDialog
+
+    public async Task<string> ShowOpenFileDialog(string? title, string? filter = "", string? path = "")
+    {
+        var storage = MainWindow?.StorageProvider;
+        if (storage == null)
+            return null!;
+
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = ParseFilter(filter),
+            SuggestedStartLocation = await GetStartFolderAsync(storage, path)
+        });
+
+        return files.Count > 0 ? files[0].TryGetLocalPath() ?? null! : null!;
+    }
+
+    public async Task<string> ShowSaveFileDialog(string? title, string? filter = "", string? path = "", string? suggestedFileName = "")
+    {
+        var storage = MainWindow?.StorageProvider;
+        if (storage == null)
+            return null!;
+
+        var fileName = string.IsNullOrEmpty(suggestedFileName) ? FixFileName(path ?? string.Empty) : suggestedFileName;
+        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = fileName,
+            FileTypeChoices = ParseFilter(filter),
+            SuggestedStartLocation = await GetStartFolderAsync(storage, path)
+        });
+
+        return file?.TryGetLocalPath() ?? null!;
+    }
+
+    public async Task<string> ShowSelectFolderDialog(string? title, string path = "")
+    {
+        var storage = MainWindow?.StorageProvider;
+        if (storage == null)
+            return null!;
+
+        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            SuggestedStartLocation = await GetStartFolderAsync(storage, path)
+        });
+
+        return folders.Count > 0 ? folders[0].TryGetLocalPath() ?? null! : null!;
+    }
+
+    // WPF形式のフィルター文字列（"表示名|*.ext;*.ext2|表示名|*.*"）をAvaloniaのファイル種別へ変換する
+    private static IReadOnlyList<FilePickerFileType>? ParseFilter(string? filter)
+    {
+        if (string.IsNullOrWhiteSpace(filter))
+            return null;
+
+        var parts = filter.Split('|');
+        var result = new List<FilePickerFileType>();
+        for (var i = 0; i + 1 < parts.Length; i += 2)
+        {
+            var patterns = parts[i + 1]
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            result.Add(new FilePickerFileType(parts[i]) { Patterns = patterns });
+        }
+
+        return result;
+    }
+
+    private static async Task<IStorageFolder?> GetStartFolderAsync(IStorageProvider storage, string? path)
+    {
+        var directory = File.Exists(path) ? Path.GetDirectoryName(path) : path;
+        if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+            return null;
+
+        return await storage.TryGetFolderFromPathAsync(directory);
+    }
+
+    private static string FixFileName(string path)
+    {
+        return File.Exists(path) ? Path.GetFileName(path) : string.Empty;
+    }
+
+    #endregion
+
+    #region Generic Dialog
+
+    public async Task<bool?> ShowGenericDialogAsync(GenericDialogOptions options)
+    {
+        var owner = MainWindow;
+        if (owner == null)
+            return null;
+
+        var vm = new GenericDialogViewModel
+        {
+            Title = options.Title,
+            Message = options.Message,
+            IconKind = options.IconKind,
+            IconColor = options.IconColor,
+            OkButtonText = options.OkButtonText,
+            CancelButtonText = options.CancelButtonText,
+            ShowCancel = options.ShowCancelButton
+        };
+
+        var dialog = new GenericDialog { DataContext = vm };
+
+        // ボタン操作で結果が確定したらウィンドウを閉じ、×で閉じた場合はキャンセル扱いにする
+        _ = vm.CompletionSource.Task.ContinueWith(_ => Dispatcher.UIThread.Post(dialog.Close));
+        dialog.Closed += (_, _) => vm.CompletionSource.TrySetResult(false);
+
+        await dialog.ShowDialog(owner);
+        return await vm.CompletionSource.Task;
+    }
+
+    public Task ShowInformationAsync(string message, string title = null!)
+        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Information, message, title));
+
+    public Task ShowAlertAsync(string message, string title = null!)
+        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Alert, message, title));
+
+    public Task ShowErrorAsync(string message, string title = null!)
+        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Error, message, title));
+
+    public Task<bool?> ShowWarningAsync(string message, string title = null!)
+        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Warning, message, title));
+
+    public Task<bool?> ShowConfirmAsync(string message, string title = null!)
+        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Confirm, message, title));
+
+    #endregion
+}
