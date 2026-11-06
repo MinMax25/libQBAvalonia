@@ -28,7 +28,7 @@ public class LocExtension : MarkupExtension
 
         return new Binding(nameof(LocalizedString.Value))
         {
-            Source = new LocalizedString(keyStr, fallback),
+            Source = LocalizedString.GetOrCreate(keyStr, fallback),
             Mode = BindingMode.OneWay,
         };
     }
