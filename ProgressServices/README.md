@@ -33,3 +33,5 @@ catch (OperationCanceledException)
 ```
 
 The delegate runs on the thread pool; marshal any UI access explicitly. Reports are delivered to the UI thread. Set `IsIndeterminate` to show the spinner instead of the percentage. Optional `CancelButtonText` and `CancellingText` can be localized by the host. Cancellation is cooperative: requesting it does not finish the operation, and the service waits for the delegate to return or throw before cleaning up. Exceptions propagate after cleanup. A second operation for the same owner throws `InvalidOperationException`; different owners can run independently. Closing the owner requests cancellation. Callers must ensure the operation observes the token and completes even after its owner closes.
+
+Modal presentation is borderless and has no title-bar close button. Escape requests cancellation only when cancellation is enabled, and the dialog remains visible until the operation finishes. A cancellation request does not itself determine the result: the delegate can complete normally or throw an exception. External cancellation also updates the cancelling message.

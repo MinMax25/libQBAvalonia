@@ -103,7 +103,13 @@ public class DialogService
 
     #region Generic Dialog
 
-    public async Task<bool?> ShowGenericDialogAsync(GenericDialogOptions options)
+    // Direct callers may supply arbitrary button labels, so dismissal remains a negative result.
+    public Task<bool?> ShowGenericDialogAsync(GenericDialogOptions options)
+        => ShowGenericDialogCoreAsync(options, false);
+
+    internal static bool StandardCloseResult(DialogType type) => type != DialogType.Confirm;
+
+    private async Task<bool?> ShowGenericDialogCoreAsync(GenericDialogOptions options, bool closeResult)
     {
         var owner = MainWindow;
         if (owner == null)
@@ -117,33 +123,37 @@ public class DialogService
             IconColor = options.IconColor,
             OkButtonText = options.OkButtonText,
             CancelButtonText = options.CancelButtonText,
-            ShowCancel = options.ShowCancelButton
+            ShowCancel = options.ShowCancelButton,
+            CloseResult = closeResult
         };
 
         var dialog = new GenericDialog { DataContext = vm };
 
-        // ボタン操作で結果が確定したらウィンドウを閉じ、×で閉じた場合はキャンセル扱いにする
-        _ = vm.CompletionSource.Task.ContinueWith(_ => Dispatcher.UIThread.Post(dialog.Close));
-        dialog.Closed += (_, _) => vm.CompletionSource.TrySetResult(false);
+        // The close result is chosen by the standard dialog kind; custom options default to false.
+        _ = vm.CompletionSource.Task.ContinueWith(_ => Dispatcher.UIThread.Post(() =>
+        {
+            if (dialog.IsVisible) dialog.Close();
+        }), TaskScheduler.Default);
+        dialog.Closed += (_, _) => vm.Dismiss();
 
         await dialog.ShowDialog(owner);
         return await vm.CompletionSource.Task;
     }
 
     public Task ShowInformationAsync(string message, string title = null!)
-        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Information, message, title));
+        => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Information, message, title), StandardCloseResult(DialogType.Information));
 
     public Task ShowAlertAsync(string message, string title = null!)
-        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Alert, message, title));
+        => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Alert, message, title), StandardCloseResult(DialogType.Alert));
 
     public Task ShowErrorAsync(string message, string title = null!)
-        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Error, message, title));
+        => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Error, message, title), StandardCloseResult(DialogType.Error));
 
     public Task<bool?> ShowWarningAsync(string message, string title = null!)
-        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Warning, message, title));
+        => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Warning, message, title), StandardCloseResult(DialogType.Warning));
 
     public Task<bool?> ShowConfirmAsync(string message, string title = null!)
-        => ShowGenericDialogAsync(GenericDialogOptions.Create(DialogType.Confirm, message, title));
+        => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Confirm, message, title), StandardCloseResult(DialogType.Confirm));
 
     #endregion
 }

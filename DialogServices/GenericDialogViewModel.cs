@@ -16,7 +16,11 @@ public partial class GenericDialogViewModel
     [ObservableProperty] private string cancelButtonText = DialogTextProvider.CancelButtonText();
     [ObservableProperty] private bool showCancel = true;
 
-    public TaskCompletionSource<bool?> CompletionSource { get; } = new();
+    public TaskCompletionSource<bool?> CompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    internal bool CloseResult { get; set; }
+
+    internal void Dismiss() => CompletionSource.TrySetResult(CloseResult);
 
     [RelayCommand]
     private void Ok() => CompletionSource.TrySetResult(true);

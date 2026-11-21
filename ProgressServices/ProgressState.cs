@@ -35,7 +35,14 @@ public partial class ProgressState : ObservableObject
     internal void RequestCancel()
     {
         if (!CanRequestCancel) return;
-        IsCancelling = true; SubMessage = cancellingText; cancellation.Cancel();
+        MarkCancelling();
+        cancellation.Cancel();
+    }
+    internal void MarkCancelling()
+    {
+        if (IsCancelling) return;
+        IsCancelling = true;
+        SubMessage = cancellingText;
     }
     internal void Apply(ProgressUpdate update)
     {

@@ -50,6 +50,10 @@ public sealed class ProgressDialogService : IProgressDialogService
             args.Cancel = true;
             state.RequestCancel();
         }
+        void ModalKeys(object? sender, KeyEventArgs args)
+        {
+            if (args.Key == Key.Escape) { state.RequestCancel(); args.Handled = true; }
+        }
         void BlockKeys(object? sender, KeyEventArgs args)
         {
             if (args.Key == Key.Escape) { state.RequestCancel(); args.Handled = true; }
@@ -76,10 +80,15 @@ public sealed class ProgressDialogService : IProgressDialogService
             }
             else
             {
-                dialog = new Window { Title = options.Title, Content = new ScrollViewer { Content = view, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled }, Width = Math.Min(440, owner.Bounds.Width), MaxHeight = Math.Max(200, owner.Bounds.Height), SizeToContent = SizeToContent.Height, CanResize = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+                dialog = new Window { Title = options.Title, Content = new ScrollViewer { Content = view, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled }, Width = Math.Min(440, owner.Bounds.Width), MaxHeight = Math.Max(200, owner.Bounds.Height), SizeToContent = SizeToContent.Height, CanResize = false, WindowDecorations = WindowDecorations.None, Background = Brushes.Transparent, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
                 dialog.Closing += Closing;
+                dialog.AddHandler(InputElement.KeyDownEvent, ModalKeys, RoutingStrategies.Tunnel);
                 dialogTask = dialog.ShowDialog(owner);
             }
+            using var externalRegistration = externalToken.Register(() => Dispatcher.UIThread.Post(() =>
+            {
+                if (alive) state.MarkCancelling();
+            }));
             var progress = new Progress<ProgressUpdate>(update => { if (alive) state.Apply(update); });
             // Work starts on a pool thread so synchronous work before its first await cannot block rendering.
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
@@ -88,22 +97,29 @@ public sealed class ProgressDialogService : IProgressDialogService
         finally
         {
             alive = false;
-            owner.Closed -= OwnerClosed;
-            if (host != null)
+            try
             {
-                owner.RemoveHandler(InputElement.KeyDownEvent, BlockKeys);
-                host.IsVisible = false; host.Content = null;
-                foreach (var item in disabled) item.Control.SetCurrentValue(InputElement.IsEnabledProperty, item.WasEnabled);
+                owner.Closed -= OwnerClosed;
+                if (host != null)
+                {
+                    owner.RemoveHandler(InputElement.KeyDownEvent, BlockKeys);
+                    host.IsVisible = false; host.Content = null;
+                    foreach (var item in disabled) item.Control.SetCurrentValue(InputElement.IsEnabledProperty, item.WasEnabled);
+                }
+                if (dialog != null)
+                {
+                    finishing = true;
+                    dialog.Closing -= Closing;
+                    dialog.RemoveHandler(InputElement.KeyDownEvent, ModalKeys);
+                    if (dialog.IsVisible) dialog.Close();
+                    if (dialogTask != null) await dialogTask;
+                }
+                if (owner.IsVisible) previousFocus?.Focus();
             }
-            if (dialog != null)
+            finally
             {
-                finishing = true;
-                dialog.Closing -= Closing;
-                if (dialog.IsVisible) dialog.Close();
-                if (dialogTask != null) await dialogTask;
+                ActiveOwners.Remove(owner);
             }
-            if (owner.IsVisible) previousFocus?.Focus();
-            ActiveOwners.Remove(owner);
         }
     }
 }
