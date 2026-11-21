@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:libQBAvalonia.ProgressServices" x:Class="libQBAvalonia.ProgressServices.ProgressView" x:DataType="vm:ProgressState">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="QBProgressSurface" Color="#292D33" />
+                    <SolidColorBrush x:Key="QBProgressBorder" Color="#3B414B" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="QBProgressSurface" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="QBProgressBorder" Color="#DDE2E9" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Border Background="{DynamicResource QBProgressSurface}" BorderBrush="{DynamicResource QBProgressBorder}" BorderThickness="1" CornerRadius="12" Padding="26" MinHeight="240">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10">
+            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="1" Text="{Binding Message}" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="2" FontSize="13" Text="{Binding SubMessage}" IsVisible="{Binding ShowSubMessage}" Opacity="0.75" TextWrapping="Wrap" />
+            <Grid Grid.Row="3" MinHeight="56" VerticalAlignment="Center">
+                <vm:ProgressSpinner IsVisible="{Binding IsIndeterminate}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <StackPanel IsVisible="{Binding IsDeterminate}" Spacing="6" VerticalAlignment="Center">
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" Height="8" />
+                    <TextBlock Text="{Binding Percent, StringFormat='{}{0:0}%'}" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+            <Button Grid.Row="4" IsCancel="True" Content="{Binding CancelText}" Command="{Binding CancelCommand}" IsVisible="{Binding CanCancel}" IsEnabled="{Binding CanRequestCancel}" HorizontalAlignment="Right" MinWidth="90" HorizontalContentAlignment="Center" />
+        </Grid>
+    </Border>
+</UserControl>
