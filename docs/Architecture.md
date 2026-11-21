@@ -1,0 +1,79 @@
+# libQBAvalonia アーキテクチャ
+
+## 全体構成
+
+libQBAvaloniaはAvaloniaアプリケーションに組み込む共通ライブラリです。起動処理、DIスキャン、ナビゲーション、設定ファイルの保存先は利用側が決定します。実際の使用例は[QBTemplate](https://github.com/MinMax25/QBTemplate)を参照してください。
+
+```mermaid
+flowchart TB
+    App[利用側 Avalonia アプリ]
+    Attributes[DI 属性・PageCacheMode]
+    UI[Dialog / Window / Progress]
+    Helpers[Behavior / Converter / UndoRedo]
+    Loc[Localization]
+    Store[Settings]
+    Avalonia[Avalonia UI]
+    Files[RESX / TOML / File System]
+    App --> Attributes
+    App --> UI
+    App --> Helpers
+    App --> Loc
+    App --> Store
+    UI --> Avalonia
+    Helpers --> Avalonia
+    Loc --> Files
+    Store --> Files
+```
+
+## モジュール
+
+```text
+libQBAvalonia/
+  Attributes/       DI属性・PageCacheMode
+  Behaviors/        AvaloniaのBehavior
+  DialogServices/   共通ダイアログ、ファイル選択
+  Enums/            共通Enum
+  Localization/     ローカライズ、RESX検証
+  ProgressServices/ Overlay / Modal進捗表示
+  Settings/         設定ストアとTOML実装
+  UndoRedo/         操作履歴
+  ValueConverters/  Binding用Converter
+  WindowServices/   モーダルウィンドウ
+```
+
+## DI属性とページ管理の境界
+
+`DIPage<TView>`、`DIUserControl<TView>`、`DIWindow<...>`、`DISingleton<...>`は登録意図を表すメタデータです。`DIPage`の`CacheMode`は`Disabled`が既定です。ライブラリはアプリ固有のナビゲーション実装を含みません。QBTemplateが属性のスキャン、DIスコープとVisual Treeのキャッシュを管理します。詳細は[QBTemplateのNavigation](https://github.com/MinMax25/QBTemplate/blob/main/docs/Navigation.md)を参照してください。
+
+## UIサービス
+
+### DialogServices
+
+`IDialogService`がファイル/フォルダ選択と共通メッセージダイアログをまとめます。`DialogTextProvider`は表示文言の差し込み口、`GenericDialogOptions`は共通ダイアログの表示内容を保持します。アプリ側で表示文言やDI登録を構成します。
+
+### WindowServices
+
+`WindowService`はViewModelを`IServiceProvider`から解決し、`TWindow`を生成してオーナー付きのモーダルウィンドウとして表示します。Callback版は`IParameterReceiver`、`IResultProvider<TResult>`を使います。WindowとViewModelの生成方式を混同しないようにしてください。
+
+### ProgressServices
+
+`IProgressDialogService.RunAsync`はOverlay / Modalの2方式です。Overlayは表示中のオーナーWindowに`ProgressOverlayHost`を配置する必要があり、Modalは所有ウィンドウとして表示します。処理はスレッドプールで実行され、キャンセルは協調的です。ウィンドウ閉鎖によるキャンセルも操作自体の終了を保証しません。詳細と使用例は[ProgressServices/README.md](../ProgressServices/README.md)を参照してください。
+
+## UndoRedoと表示補助
+
+`UndoManager`はUndo/Redoの2スタックと`IUndoableAction`を管理し、`CanUndo` / `CanRedo`を変更通知します。`PropertyChangeAction<T>`と`CompoundUndoableAction`を利用できます。永続化や履歴件数の上限はこの公開契約に含まれません。
+
+`ContextMenuBehavior`はコンテキストメニュー要求を制御するBehaviorです。`ValueConverters`にはテーマ選択、真偽値反転、加算、文字列trimのコンバーターがあります。WPF向け`libQB`のBehavior群とは実装・対応範囲が異なります。
+
+## LocalizationとSettings
+
+`LocalizationManager`は言語パックと登録済みResourceManagerを解決します。パックごとの検証失敗は`LanguagePackErrors`へ記録し、通知は利用側で作ります。[Localization](Localization.md)に形式とエラー規則を記載しています。
+
+`TomlSettingStore<T>`は指定されたパスを読み書きし、破損内容とI/O失敗を区別します。バックアップ失敗や保存失敗は例外で通知します。起動継続の判断と画面通知は利用側の責務です。[Settings](Settings.md)を参照してください。
+
+## 関連文書
+
+- [概要](Overview.md)
+- [公開型リファレンス](ClassReference.md)
+- [Localization](Localization.md)
+- [Settings](Settings.md)
