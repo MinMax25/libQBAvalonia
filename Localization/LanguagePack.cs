@@ -13,21 +13,47 @@ public sealed class LanguagePack
         Code = code;
     }
 
-    public static LanguagePack LoadFromFolder(string code, string folderPath)
+    // フォルダ内のRESXをすべて検証して読み込む。1ファイルでも不正・読み取り不能なら
+    // パック全体を無効とし、一部だけ読み込んだ状態は返さない。ファイルには一切書き込まない
+    public static bool TryLoadFromFolder(string code, string folderPath, out LanguagePack? pack, out LanguagePackError? error)
     {
-        var pack = new LanguagePack(code);
+        pack = null;
+        error = null;
 
-        foreach (var file in Directory.GetFiles(folderPath, "*.resx"))
+        var loaded = new LanguagePack(code);
+        var current = folderPath;
+
+        try
         {
-            var group = Path.GetFileNameWithoutExtension(file);
-            var table = ResxReader.Load(file);
+            var files = Directory.GetFiles(folderPath, "*.resx");
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
 
-            if (table.Count > 0)
+            foreach (var file in files)
             {
-                pack.Groups[group] = table;
+                current = file;
+                var table = ResxReader.Load(file);
+
+                // 翻訳データが0件のRESXは登録しない(ほかのRESXに翻訳データがあれば、パックは有効)
+                if (table.Count > 0)
+                {
+                    loaded.Groups[Path.GetFileNameWithoutExtension(file)] = table;
+                }
+            }
+
+            // RESXは存在するが、パック全体で翻訳データが0件の場合は無効とする。RESXが1件もない場合は、成功扱いで空のまま返す
+            if (files.Length > 0 && loaded.Groups.Count == 0)
+            {
+                error = new LanguagePackError(code, folderPath, "The language pack contains no translation data.");
+                return false;
             }
         }
+        catch (Exception ex) when (ex is ResxFormatException or IOException or UnauthorizedAccessException)
+        {
+            error = new LanguagePackError(code, current, ex.Message);
+            return false;
+        }
 
-        return pack;
+        pack = loaded;
+        return true;
     }
 }

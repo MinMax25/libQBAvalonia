@@ -18,7 +18,9 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         new LanguageInfo { Code = "ja-JP", DisplayName = "日本語", IsBuiltIn = true },
     ];
 
-    private readonly Dictionary<string, LanguagePack> _externalPacks = new();
+    private readonly Dictionary<string, LanguagePack> _externalPacks = new(StringComparer.OrdinalIgnoreCase);
+
+    private IReadOnlyList<LanguagePackError> _languagePackErrors = [];
 
     private readonly Dictionary<string, ResourceManager> _resourceManagers = new();
 
@@ -27,6 +29,9 @@ public sealed class LocalizationManager : INotifyPropertyChanged
     private CultureInfo _currentCulture = CultureInfo.CurrentUICulture;
 
     public IReadOnlyList<LanguageInfo> AvailableLanguages { get; private set; }
+
+    // 直近のInitializeで無効化した外部言語パックの失敗情報(無効化したパックは利用可能言語に含まれない)
+    public IReadOnlyList<LanguagePackError> LanguagePackErrors => _languagePackErrors;
 
     public string? this[string keyOrValue]
     {
@@ -77,42 +82,82 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         _resourceManagers[group] = manager;
     }
 
+    // 外部言語パックを検証して登録する。不正なパックはパック単位で無効化して失敗情報へ記録し、
+    // ほかのパックと内蔵言語には影響させない(例外で起動を止めない)。ファイルは読み取りのみ行う
     public void Initialize(string languagesFolderPath)
     {
         _externalPacks.Clear();
+        var errors = new List<LanguagePackError>();
 
         if (Directory.Exists(languagesFolderPath))
         {
-            foreach (var dir in Directory.GetDirectories(languagesFolderPath))
+            string[] dirs = [];
+            try
+            {
+                dirs = Directory.GetDirectories(languagesFolderPath);
+                Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                errors.Add(new LanguagePackError(Path.GetFileName(languagesFolderPath), languagesFolderPath, ex.Message));
+            }
+
+            foreach (var dir in dirs)
             {
                 var code = Path.GetFileName(dir);
-                var pack = LanguagePack.LoadFromFolder(code, dir);
 
-                if (pack.Groups.Count > 0)
+                if (!IsValidCultureCode(code))
                 {
-                    _externalPacks[code] = pack;
+                    errors.Add(new LanguagePackError(code, dir, "The folder name is not a valid culture code."));
+                    continue;
+                }
+
+                // 内蔵言語と同じコード(大文字小文字を区別しない)は、内蔵の訳を守るため登録しない
+                if (_builtIn.Any(b => string.Equals(b.Code, code, StringComparison.OrdinalIgnoreCase)))
+                {
+                    errors.Add(new LanguagePackError(code, dir, "The language code is built in and cannot be replaced by a language pack."));
+                    continue;
+                }
+
+                if (LanguagePack.TryLoadFromFolder(code, dir, out var pack, out var error))
+                {
+                    // RESXが1件もないフォルダは、警告なしで無視する
+                    if (pack!.Groups.Count > 0)
+                    {
+                        _externalPacks[code] = pack;
+                    }
+                }
+                else
+                {
+                    errors.Add(error!);
                 }
             }
         }
+
+        _languagePackErrors = errors;
 
         var combined = new List<LanguageInfo>(_builtIn);
 
         foreach (var code in _externalPacks.Keys)
         {
-            string displayName;
-            try
-            {
-                displayName = new CultureInfo(code).NativeName;
-            }
-            catch (CultureNotFoundException)
-            {
-                displayName = code;
-            }
-
-            combined.Add(new LanguageInfo { Code = code, DisplayName = displayName, IsBuiltIn = false });
+            combined.Add(new LanguageInfo { Code = code, DisplayName = new CultureInfo(code).NativeName, IsBuiltIn = false });
         }
 
         AvailableLanguages = combined;
+    }
+
+    // 実在する文化名か(カスタムカルチャを作らず、定義済みのものだけを認める)
+    private static bool IsValidCultureCode(string code)
+    {
+        try
+        {
+            CultureInfo.GetCultureInfo(code, predefinedOnly: true);
+            return !string.IsNullOrEmpty(code);
+        }
+        catch (CultureNotFoundException)
+        {
+            return false;
+        }
     }
 
     public void SetCulture(string cultureCode)
