@@ -92,3 +92,8 @@ secrets.json
 # =====================
 AppPackages/
 BundleArtifacts/
+
+# Local temporary project backups and package output
+*.csproj.Backup.tmp
+*.nupkg
+*.snupkg
