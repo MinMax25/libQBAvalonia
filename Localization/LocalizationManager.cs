@@ -22,8 +22,6 @@ public sealed class LocalizationManager : INotifyPropertyChanged
 
     private readonly Dictionary<string, ResourceManager> _resourceManagers = new();
 
-    private readonly Dictionary<string, string> _valueToFullKeyMap = new();
-
     private LanguagePack? _activePack;
 
     private CultureInfo _currentCulture = CultureInfo.CurrentUICulture;
@@ -56,11 +54,6 @@ public sealed class LocalizationManager : INotifyPropertyChanged
                 }
             }
 
-            if (_valueToFullKeyMap.TryGetValue(keyOrValue, out var resolvedFullKey))
-            {
-                return this[resolvedFullKey];
-            }
-
             foreach (var (grp, mgr) in _resourceManagers)
             {
                 var val = mgr.GetString(keyOrValue, _currentCulture);
@@ -82,37 +75,6 @@ public sealed class LocalizationManager : INotifyPropertyChanged
     public void RegisterResourceManager(string group, ResourceManager manager)
     {
         _resourceManagers[group] = manager;
-        BuildValueToFullKeyMap(group, manager);
-    }
-
-    private void BuildValueToFullKeyMap(string group, ResourceManager manager)
-    {
-        try
-        {
-            CultureInfo[] cultures = [CultureInfo.InvariantCulture, new CultureInfo("ja-JP"), CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture];
-            foreach (var culture in cultures.Distinct())
-            {
-                var set = manager.GetResourceSet(culture, true, true);
-                if (set != null)
-                {
-                    foreach (System.Collections.DictionaryEntry entry in set)
-                    {
-                        if (entry.Key is string key)
-                        {
-                            var fullKey = $"{group}.{key}";
-                            var val = manager.GetString(key, culture);
-                            if (!string.IsNullOrEmpty(val))
-                            {
-                                _valueToFullKeyMap[val] = fullKey;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        catch
-        {
-        }
     }
 
     public void Initialize(string languagesFolderPath)
