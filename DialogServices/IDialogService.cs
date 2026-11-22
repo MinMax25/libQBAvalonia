@@ -16,6 +16,9 @@ public interface IDialogService
 
     Task<bool?> ShowGenericDialogAsync(GenericDialogOptions options);
 
+    Task<ThreeButtonDialogResult> ShowThreeButtonDialogAsync(ThreeButtonDialogOptions options)
+        => throw new NotSupportedException("This dialog service does not support three-button dialogs.");
+
     Task ShowInformationAsync(string message, string title = null!);
 
     Task ShowAlertAsync(string message, string title = null!);

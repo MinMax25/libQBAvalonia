@@ -40,7 +40,7 @@
             <TextBlock FontSize="14" Text="{Binding Message}" TextWrapping="Wrap" />
         </ScrollViewer>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" IsVisible="{Binding !IsThreeChoice}">
             <Button
                 MinWidth="88" MinHeight="32"
                 BorderBrush="{DynamicResource SystemAccentColor}" BorderThickness="2" FontWeight="SemiBold"
@@ -57,5 +57,16 @@
                 Content="{Binding CancelButtonText}"
                 Command="{Binding CancelCommand}" />
         </StackPanel>
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto" HorizontalAlignment="Right" IsVisible="{Binding IsThreeChoice}">
+            <Button x:Name="FirstChoiceButton" Grid.Column="{Binding FirstButtonColumn}" MinWidth="88" MinHeight="32" Margin="5,0,0,0"
+                    HorizontalContentAlignment="Center" IsDefault="{Binding FirstButtonIsDefault}"
+                    Content="{Binding OkButtonText}" Command="{Binding OkCommand}" />
+            <Button x:Name="SecondChoiceButton" Grid.Column="{Binding SecondButtonColumn}" MinWidth="88" MinHeight="32" Margin="5,0,0,0"
+                    HorizontalContentAlignment="Center" IsDefault="{Binding SecondButtonIsDefault}"
+                    Content="{Binding CancelButtonText}" Command="{Binding CancelCommand}" />
+            <Button x:Name="ThirdChoiceButton" Grid.Column="{Binding ThirdButtonColumn}" MinWidth="88" MinHeight="32" Margin="5,0,0,0"
+                    HorizontalContentAlignment="Center" IsDefault="{Binding ThirdButtonIsDefault}" IsCancel="True"
+                    IsVisible="{Binding ShowThirdButton}" Content="{Binding ThirdButtonText}" Command="{Binding ThirdCommand}" />
+        </Grid>
     </Grid>
 </Window>

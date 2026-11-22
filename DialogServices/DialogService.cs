@@ -105,6 +105,21 @@ public class DialogService
     public Task<bool?> ShowGenericDialogAsync(GenericDialogOptions options)
         => ShowGenericDialogCoreAsync(options, false);
 
+    public async Task<ThreeButtonDialogResult> ShowThreeButtonDialogAsync(ThreeButtonDialogOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var vm = CreateViewModel(options, false);
+        vm.ConfigureThreeButtons(options);
+        var owner = MainWindow;
+        if (owner == null)
+        {
+            return ThreeButtonDialogResult.Third;
+        }
+
+        await ShowDialogAsync(owner, vm);
+        return await vm.ThreeButtonCompletionSource.Task;
+    }
+
     internal static bool StandardCloseResult(DialogType type) => type != DialogType.Confirm;
 
     private async Task<bool?> ShowGenericDialogCoreAsync(GenericDialogOptions options, bool closeResult)
@@ -113,7 +128,14 @@ public class DialogService
         if (owner == null)
             return null;
 
-        var vm = new GenericDialogViewModel
+        var vm = CreateViewModel(options, closeResult);
+        await ShowDialogAsync(owner, vm);
+        return await vm.CompletionSource.Task;
+    }
+
+    private static GenericDialogViewModel CreateViewModel(GenericDialogOptions options, bool closeResult)
+    {
+        return new GenericDialogViewModel
         {
             Title = options.Title,
             Message = options.Message,
@@ -124,7 +146,10 @@ public class DialogService
             ShowCancel = options.ShowCancelButton,
             CloseResult = closeResult
         };
+    }
 
+    internal static async Task ShowDialogAsync(Window owner, GenericDialogViewModel vm)
+    {
         var dialog = new GenericDialog { DataContext = vm };
 
         _ = vm.CompletionSource.Task.ContinueWith(_ => Dispatcher.UIThread.Post(() =>
@@ -134,7 +159,6 @@ public class DialogService
         dialog.Closed += (_, _) => vm.Dismiss();
 
         await dialog.ShowDialog(owner);
-        return await vm.CompletionSource.Task;
     }
 
     public Task ShowInformationAsync(string message, string title = null!)
