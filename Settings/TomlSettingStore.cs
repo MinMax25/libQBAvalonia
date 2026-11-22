@@ -5,18 +5,14 @@ using Tomlyn;
 
 namespace libQBAvalonia.Settings;
 
-// 呼び出し側が指定したパスのTOMLファイルへ設定を読み書きする。
-// 保存先はライブラリでは決めない(通常インストール・ポータブルのどちらでも使えるようにするため)
 public sealed class TomlSettingStore<T>
     : ISettingStore<T>
     where T : class, new()
 {
-    // バックアップ名が衝突し続けた場合に諦める試行回数
     private const int MaxBackupAttempts = 100;
 
     private static readonly UTF8Encoding Utf8NoBom = new(false);
 
-    // 不正なUTF-8バイト列も「内容不正」として検出するため、例外を投げる設定にする
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
     private readonly string filePath;
@@ -28,7 +24,6 @@ public sealed class TomlSettingStore<T>
     {
     }
 
-    // バックアップ名の時刻を固定してテストできるように、時刻の供給元を差し替え可能にする
     internal TomlSettingStore(string filePath, TimeProvider timeProvider)
     {
         this.filePath = filePath;
@@ -48,7 +43,6 @@ public sealed class TomlSettingStore<T>
             return new SettingLoadResult<T>(SettingLoadStatus.Loaded, settings);
         }
 
-        // 原本のバイト列をそのままバックアップする。失敗した場合は既定値で起動させず、例外で通知する
         var backupPath = CreateBackup(bytes);
         return new SettingLoadResult<T>(SettingLoadStatus.Invalid, new T(), backupPath, invalidReason);
     }
@@ -67,7 +61,6 @@ public sealed class TomlSettingStore<T>
                 Directory.CreateDirectory(directory);
             }
 
-            // 一時ファイルへ書き切ってから置き換えることで、保存に失敗しても既存の設定ファイルを壊さない
             File.WriteAllText(tempPath, tomlString, Utf8NoBom);
             File.Move(tempPath, filePath, overwrite: true);
         }
@@ -78,7 +71,6 @@ public sealed class TomlSettingStore<T>
         }
     }
 
-    // ファイルが存在しなければnull。存在するのに読めない場合は内容の破損と区別して例外にする
     private byte[]? ReadAllBytesOrNull()
     {
         try
@@ -95,15 +87,10 @@ public sealed class TomlSettingStore<T>
         }
     }
 
-    // 設定内容に起因する失敗だけを「内容が不正」として扱う。Tomlynは構文エラー・型不一致・
-    // コンバーターが投げた例外(未定義のenum値など)をすべてTomlExceptionに包んで投げる。
-    // 不正なUTF-8はDecoderFallbackExceptionになる。それ以外の例外はプログラムの不具合などであり、
-    // 設定破損としてバックアップ・既定値での起動をせず、そのまま呼び出し側へ伝える
     private static bool TryParse(byte[] bytes, out T settings, out string? invalidReason)
     {
         try
         {
-            // BOM付きUTF-8の先頭は設定内容に含めない
             var bom = Encoding.UTF8.GetPreamble();
             var offset = bytes.AsSpan().StartsWith(bom) ? bom.Length : 0;
 
@@ -128,7 +115,6 @@ public sealed class TomlSettingStore<T>
         }
     }
 
-    // 既存のバックアップを上書きしないよう、CreateNewで作成し、名前が衝突したら連番を付けて再試行する
     private string CreateBackup(byte[] originalBytes)
     {
         var timestamp = timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmmss");
@@ -146,7 +132,6 @@ public sealed class TomlSettingStore<T>
             }
             catch (IOException) when (File.Exists(backupPath))
             {
-                // 同名のファイルが既にある。上書きせず、次の名前を試す
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -159,7 +144,6 @@ public sealed class TomlSettingStore<T>
             new IOException($"No unused backup file name was found for: {filePath}"));
     }
 
-    // 一時ファイルの後始末の失敗は、本来の保存失敗の通知を妨げないようにトレースだけ残す
     private static void DeleteTempFile(string tempPath)
     {
         try

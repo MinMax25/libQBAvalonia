@@ -7,7 +7,6 @@ using Avalonia.VisualTree;
 
 namespace libQBAvalonia.ProgressServices;
 
-/// <summary>A font-independent, theme-colored indeterminate progress indicator.</summary>
 public sealed class ProgressSpinner : Control
 {
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(33) };

@@ -90,7 +90,7 @@ public sealed class ProgressDialogService : IProgressDialogService
                 if (alive) state.MarkCancelling();
             }));
             var progress = new Progress<ProgressUpdate>(update => { if (alive) state.Apply(update); });
-            // Work starts on a pool thread so synchronous work before its first await cannot block rendering.
+             
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Render);
             await Task.Run(() => operation(progress, cancellation.Token), CancellationToken.None);
         }

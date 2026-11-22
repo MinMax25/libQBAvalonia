@@ -42,7 +42,6 @@ public class WindowService
 
         var window = new TWindow { DataContext = viewModel };
 
-        // Avalonia のモーダル表示にはオーナーが必須のため、未指定ならメインウィンドウを使う
         var dialogOwner = owner ?? GetMainWindow()
             ?? throw new InvalidOperationException("Owner window is not available.");
 

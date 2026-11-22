@@ -34,17 +34,13 @@ public class DIWindowAttribute<TInterface, TWindow>
     }
 }
 
-// ナビゲーション対象ページのキャッシュ方式
 public enum PageCacheMode
 {
-    // 表示のたびにView/ViewModelを新規生成し、離脱時に破棄する(既定)
     Disabled,
 
-    // 初回表示時に生成し、以降は同じインスタンスを再利用する。アプリ終了時に破棄する
     Enabled
 }
 
-// ページ属性の共通基底。キャッシュ方式をジェネリック型引数なしで参照するために使う
 public abstract class DIPageAttribute
     : DIAttribute
 {
@@ -55,7 +51,6 @@ public abstract class DIPageAttribute
     }
 }
 
-// ViewModelに付与する。View/ViewModelのDI登録に加え、ナビゲーション対象として登録する
 public class DIPageAttribute<T>
     : DIPageAttribute
     where T : UserControl
@@ -65,7 +60,6 @@ public class DIPageAttribute<T>
     }
 }
 
-// ナビゲーション対象にしない通常のUserControlとViewModelをDI登録する
 public class DIUserControlAttribute<T>
     : DIAttribute
     where T : UserControl

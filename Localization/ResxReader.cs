@@ -5,11 +5,6 @@ namespace libQBAvalonia.Localization;
 
 public static class ResxReader
 {
-    // RESXを読み込む。XML構文の不正、および言語パックで扱えない形式は ResxFormatException とする。
-    // ファイルへアクセスできない場合は IOException / UnauthorizedAccessException がそのまま伝わる。
-    // 扱える形式: ルート要素が root で、data 要素が name 属性と value 要素を持つ文字列リソース。
-    // type / mimetype を持つ data(埋め込みオブジェクト)と、name の重複は扱えない形式として拒否する。
-    // 翻訳文の内容やキーの網羅性は検証しない
     public static Dictionary<string, string> Load(string path)
     {
         XDocument doc;

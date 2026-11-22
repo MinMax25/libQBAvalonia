@@ -78,7 +78,6 @@ public class LocExtension : MarkupExtension
         }
         catch (Exception)
         {
-            // フォールバック解決の失敗は表示用の代替値に影響しないため、キー文字列を使う
         }
 
         return null;

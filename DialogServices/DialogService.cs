@@ -67,7 +67,6 @@ public class DialogService
         return folders.Count > 0 ? folders[0].TryGetLocalPath() ?? null! : null!;
     }
 
-    // WPF形式のフィルター文字列（"表示名|*.ext;*.ext2|表示名|*.*"）をAvaloniaのファイル種別へ変換する
     private static IReadOnlyList<FilePickerFileType>? ParseFilter(string? filter)
     {
         if (string.IsNullOrWhiteSpace(filter))
@@ -103,7 +102,6 @@ public class DialogService
 
     #region Generic Dialog
 
-    // Direct callers may supply arbitrary button labels, so dismissal remains a negative result.
     public Task<bool?> ShowGenericDialogAsync(GenericDialogOptions options)
         => ShowGenericDialogCoreAsync(options, false);
 
@@ -129,7 +127,6 @@ public class DialogService
 
         var dialog = new GenericDialog { DataContext = vm };
 
-        // The close result is chosen by the standard dialog kind; custom options default to false.
         _ = vm.CompletionSource.Task.ContinueWith(_ => Dispatcher.UIThread.Post(() =>
         {
             if (dialog.IsVisible) dialog.Close();

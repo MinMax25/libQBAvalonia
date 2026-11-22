@@ -16,12 +16,9 @@ public sealed class ProgressOptions
     public string? CancellingText { get; set; }
 }
 
-/// <summary>Null properties leave the corresponding value unchanged. Values are clamped to 0..100.</summary>
 public sealed record ProgressUpdate(double? Percent = null, string? Message = null, string? SubMessage = null);
 
 public interface IProgressDialogService
 {
-    /// <summary>Runs work off the UI thread. Cancellation and failures propagate after the UI is closed.
-    /// At most one operation may run for an owner; a second call throws InvalidOperationException.</summary>
     Task RunAsync(Window owner, ProgressOptions options, Func<IProgress<ProgressUpdate>, CancellationToken, Task> operation, CancellationToken cancellationToken = default);
 }

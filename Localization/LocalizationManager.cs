@@ -30,7 +30,6 @@ public sealed class LocalizationManager : INotifyPropertyChanged
 
     public IReadOnlyList<LanguageInfo> AvailableLanguages { get; private set; }
 
-    // 直近のInitializeで無効化した外部言語パックの失敗情報(無効化したパックは利用可能言語に含まれない)
     public IReadOnlyList<LanguagePackError> LanguagePackErrors => _languagePackErrors;
 
     public string? this[string keyOrValue]
@@ -82,8 +81,6 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         _resourceManagers[group] = manager;
     }
 
-    // 外部言語パックを検証して登録する。不正なパックはパック単位で無効化して失敗情報へ記録し、
-    // ほかのパックと内蔵言語には影響させない(例外で起動を止めない)。ファイルは読み取りのみ行う
     public void Initialize(string languagesFolderPath)
     {
         _externalPacks.Clear();
@@ -112,7 +109,6 @@ public sealed class LocalizationManager : INotifyPropertyChanged
                     continue;
                 }
 
-                // 内蔵言語と同じコード(大文字小文字を区別しない)は、内蔵の訳を守るため登録しない
                 if (_builtIn.Any(b => string.Equals(b.Code, code, StringComparison.OrdinalIgnoreCase)))
                 {
                     errors.Add(new LanguagePackError(code, dir, "The language code is built in and cannot be replaced by a language pack."));
@@ -121,7 +117,6 @@ public sealed class LocalizationManager : INotifyPropertyChanged
 
                 if (LanguagePack.TryLoadFromFolder(code, dir, out var pack, out var error))
                 {
-                    // RESXが1件もないフォルダは、警告なしで無視する
                     if (pack!.Groups.Count > 0)
                     {
                         _externalPacks[code] = pack;
@@ -146,7 +141,6 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         AvailableLanguages = combined;
     }
 
-    // 実在する文化名か(カスタムカルチャを作らず、定義済みのものだけを認める)
     private static bool IsValidCultureCode(string code)
     {
         try
