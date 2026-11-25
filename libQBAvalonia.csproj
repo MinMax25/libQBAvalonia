@@ -6,19 +6,31 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <Company>Min Max</Company>
-    <Authors>Min Max</Authors>
-    <Description>Avalonia library for QB Application</Description>
+    <PackageId>libQBAvalonia</PackageId>
     <Version>1.0.0</Version>
+    <Authors>Min Max</Authors>
+    <Company>Min Max</Company>
+    <Copyright>Copyright (c) 2025 Min Max</Copyright>
+    <Description>A shared Avalonia desktop application library for the QB series, providing dialog services, progress reporting, localization, settings management, and undo/redo support.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/MinMax25/libQBAvalonia</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/MinMax25/libQBAvalonia</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>avalonia;ui;desktop;mvvm;localization;dialog</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="LICENSE.txt" Pack="true" PackagePath="" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.0" />
-    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
     <PackageReference Include="Xaml.Behaviors.Avalonia" Version="12.2.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Material.Icons.Avalonia" Version="3.0.2" />
