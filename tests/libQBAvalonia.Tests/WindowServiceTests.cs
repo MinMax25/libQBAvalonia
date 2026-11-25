@@ -18,19 +18,24 @@ public class WindowServiceTests
 
         public bool ParameterReceived { get; private set; }
 
-        public string Result { get; set; } = "result";
+        public string? Result { get; set; } = "result";
 
-        public void ReceiveParameter(object parameter)
+        public void ReceiveParameter(object? parameter)
         {
             ParameterReceived = true;
             ReceivedParameter = parameter;
         }
 
-        public string GetResult() => Result;
+        public string? GetResult() => Result;
     }
 
     private sealed class PlainViewModel
     {
+    }
+
+    private sealed class NumberViewModel : IResultProvider<int>
+    {
+        public int GetResult() => 7;
     }
 
     private sealed class DictionaryServiceProvider(params object[] services) : IServiceProvider
@@ -130,6 +135,86 @@ public class WindowServiceTests
 
             Assert.Null(received);
             owner.Close();
+        });
+    }
+
+    [Fact]
+    public async Task ProviderReturningNull_PassesNullToTheCallback()
+    {
+        await RunInSession(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            var viewModel = new TestViewModel { Result = null };
+            var service = new WindowService(new DictionaryServiceProvider(viewModel));
+            string? received = "unset";
+
+            var operation = service.ShowWindowWithCallbackAsync<TestWindow, TestViewModel, string>(
+                owner: owner,
+                resultCallback: result => received = result);
+            Assert.Single(owner.OwnedWindows).Close();
+            await operation.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+            Assert.Null(received);
+            owner.Close();
+        });
+    }
+
+    [Fact]
+    public async Task ValueTypeResult_IsPassedAsIs_AndDefaultWhenTheViewModelProvidesNone()
+    {
+        await RunInSession(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            var received = -1;
+
+            var provided = new WindowService(new DictionaryServiceProvider(new NumberViewModel()))
+                .ShowWindowWithCallbackAsync<TestWindow, NumberViewModel, int>(owner: owner, resultCallback: r => received = r);
+            Assert.Single(owner.OwnedWindows).Close();
+            await provided.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+            Assert.Equal(7, received);
+
+            // 結果を提供しないVMでは、値型のdefault(0)が渡る。提供された0と区別できない
+            var none = new WindowService(new DictionaryServiceProvider(new PlainViewModel()))
+                .ShowWindowWithCallbackAsync<TestWindow, PlainViewModel, int>(owner: owner, resultCallback: r => received = r);
+            Assert.Single(owner.OwnedWindows).Close();
+            await none.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+            Assert.Equal(0, received);
+            owner.Close();
+        });
+    }
+
+    [Fact]
+    public async Task ParameterIsNullByDefault_AndStillReachesTheReceiver()
+    {
+        await RunInSession(async () =>
+        {
+            var owner = new Window();
+            owner.Show();
+            var viewModel = new TestViewModel();
+            var service = new WindowService(new DictionaryServiceProvider(viewModel));
+
+            var operation = service.ShowWindowAsync<TestWindow, TestViewModel>(owner: owner);
+            Assert.Single(owner.OwnedWindows).Close();
+            await operation.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+            Assert.True(viewModel.ParameterReceived);
+            Assert.Null(viewModel.ReceivedParameter);
+            owner.Close();
+        });
+    }
+
+    [Fact]
+    public async Task WithoutAnOwnerAndWithoutAMainWindow_ThrowsInvalidOperationException()
+    {
+        await RunInSession(async () =>
+        {
+            Assert.Null((Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow);
+            var service = new WindowService(new DictionaryServiceProvider(new PlainViewModel()));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => service.ShowWindowAsync<TestWindow, PlainViewModel>());
         });
     }
 

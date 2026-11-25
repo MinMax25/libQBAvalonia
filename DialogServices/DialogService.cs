@@ -8,7 +8,7 @@ using Avalonia.Threading;
 using libQBAvalonia.Attributes;
 
 [DISingleton<IDialogService>]
-public class DialogService
+public sealed class DialogService
     : IDialogService
 {
     private static Window? MainWindow
@@ -16,11 +16,11 @@ public class DialogService
 
     #region CommonDialog
 
-    public async Task<string> ShowOpenFileDialog(string? title, string? filter = "", string? path = "")
+    public async Task<string?> ShowOpenFileDialog(string? title, string? filter = "", string? path = "")
     {
         var storage = MainWindow?.StorageProvider;
         if (storage == null)
-            return null!;
+            return null;
 
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
         {
@@ -30,14 +30,14 @@ public class DialogService
             SuggestedStartLocation = await GetStartFolderAsync(storage, path)
         });
 
-        return files.Count > 0 ? files[0].TryGetLocalPath() ?? null! : null!;
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
-    public async Task<string> ShowSaveFileDialog(string? title, string? filter = "", string? path = "", string? suggestedFileName = "")
+    public async Task<string?> ShowSaveFileDialog(string? title, string? filter = "", string? path = "", string? suggestedFileName = "")
     {
         var storage = MainWindow?.StorageProvider;
         if (storage == null)
-            return null!;
+            return null;
 
         var fileName = string.IsNullOrEmpty(suggestedFileName) ? FixFileName(path ?? string.Empty) : suggestedFileName;
         var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
@@ -48,14 +48,14 @@ public class DialogService
             SuggestedStartLocation = await GetStartFolderAsync(storage, path)
         });
 
-        return file?.TryGetLocalPath() ?? null!;
+        return file?.TryGetLocalPath();
     }
 
-    public async Task<string> ShowSelectFolderDialog(string? title, string path = "")
+    public async Task<string?> ShowSelectFolderDialog(string? title, string? path = "")
     {
         var storage = MainWindow?.StorageProvider;
         if (storage == null)
-            return null!;
+            return null;
 
         var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
@@ -64,7 +64,7 @@ public class DialogService
             SuggestedStartLocation = await GetStartFolderAsync(storage, path)
         });
 
-        return folders.Count > 0 ? folders[0].TryGetLocalPath() ?? null! : null!;
+        return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
     }
 
     private static IReadOnlyList<FilePickerFileType>? ParseFilter(string? filter)
@@ -120,7 +120,8 @@ public class DialogService
         return await vm.ThreeButtonCompletionSource.Task;
     }
 
-    internal static bool StandardCloseResult(DialogType type) => type != DialogType.Confirm;
+    // 閉じる操作・Escの結果。情報・注意・エラーは唯一のOKボタンと同じtrue、選択を求めるConfirmとWarningは取消と同じfalse
+    internal static bool StandardCloseResult(DialogType type) => type is not (DialogType.Confirm or DialogType.Warning);
 
     private async Task<bool?> ShowGenericDialogCoreAsync(GenericDialogOptions options, bool closeResult)
     {
@@ -161,19 +162,19 @@ public class DialogService
         await dialog.ShowDialog(owner);
     }
 
-    public Task ShowInformationAsync(string message, string title = null!)
+    public Task ShowInformationAsync(string message, string? title = null)
         => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Information, message, title), StandardCloseResult(DialogType.Information));
 
-    public Task ShowAlertAsync(string message, string title = null!)
+    public Task ShowAlertAsync(string message, string? title = null)
         => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Alert, message, title), StandardCloseResult(DialogType.Alert));
 
-    public Task ShowErrorAsync(string message, string title = null!)
+    public Task ShowErrorAsync(string message, string? title = null)
         => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Error, message, title), StandardCloseResult(DialogType.Error));
 
-    public Task<bool?> ShowWarningAsync(string message, string title = null!)
+    public Task<bool?> ShowWarningAsync(string message, string? title = null)
         => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Warning, message, title), StandardCloseResult(DialogType.Warning));
 
-    public Task<bool?> ShowConfirmAsync(string message, string title = null!)
+    public Task<bool?> ShowConfirmAsync(string message, string? title = null)
         => ShowGenericDialogCoreAsync(GenericDialogOptions.Create(DialogType.Confirm, message, title), StandardCloseResult(DialogType.Confirm));
 
     #endregion

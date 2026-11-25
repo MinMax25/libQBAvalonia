@@ -11,6 +11,7 @@ libQBAvaloniaはQBシリーズのAvaloniaアプリケーションで再利用す
 | Target Framework | `net10.0` |
 | ライブラリのバージョン | `1.0.0` |
 | UI | Avalonia 12.1.6 |
+| 対象環境 | デスクトップ向け（`IClassicDesktopStyleApplicationLifetime` を使うAvaloniaデスクトップアプリ）。モバイル・ブラウザ、AOT・トリミングは対象外 |
 | Nullable参照型 | 有効 |
 | 主な依存 | Avalonia.Controls.DataGrid 12.1.2、Xaml.Behaviors.Avalonia 12.1.5、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
 | ライセンス | MIT（[LICENSE.txt](../LICENSE.txt)） |

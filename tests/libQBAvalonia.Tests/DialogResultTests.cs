@@ -9,8 +9,8 @@ public class DialogResultTests
     [Theory]
     [InlineData(DialogType.Information, true)]
     [InlineData(DialogType.Alert, true)]
-    [InlineData(DialogType.Warning, true)]
     [InlineData(DialogType.Error, true)]
+    [InlineData(DialogType.Warning, false)]
     [InlineData(DialogType.Confirm, false)]
     public async Task StandardDismissalUsesTheSpecifiedResult(DialogType type, bool expected)
     {

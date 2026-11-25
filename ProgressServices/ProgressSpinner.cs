@@ -7,7 +7,7 @@ using Avalonia.VisualTree;
 
 namespace libQBAvalonia.ProgressServices;
 
-public sealed class ProgressSpinner : Control
+internal sealed class ProgressSpinner : Control
 {
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly Stopwatch clock = new();

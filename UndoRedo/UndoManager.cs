@@ -4,7 +4,7 @@ using System.ComponentModel;
 using libQBAvalonia.Attributes;
 
 [DISingleton<IUndoManager>]
-public class UndoManager
+public sealed class UndoManager
     : IUndoManager
 {
     private readonly Stack<IUndoableAction> _undoStack = new();

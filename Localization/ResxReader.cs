@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace libQBAvalonia.Localization;
 
-public static class ResxReader
+internal static class ResxReader
 {
     public static Dictionary<string, string> Load(string path)
     {

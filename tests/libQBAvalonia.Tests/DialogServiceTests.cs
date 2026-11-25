@@ -1,0 +1,216 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using libQBAvalonia.DialogServices;
+using Xunit;
+
+namespace libQBAvalonia.Tests;
+
+public class DialogServiceTests
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+
+    private static Task RunInSession(Func<Task> body)
+        => HeadlessTestSession.Instance.Value.Dispatch(body, TestContext.Current.CancellationToken);
+
+    // DialogServiceはIClassicDesktopStyleApplicationLifetimeのMainWindowをownerにする。
+    // Headlessにはlifetimeがないため、テスト中だけデスクトップ型のlifetimeを設定する
+    private static Task WithMainWindow(Func<Window, Task> body)
+        => RunInSession(async () =>
+        {
+            var owner = new Window { Width = 800, Height = 600 };
+            owner.Show();
+            var application = Application.Current!;
+            var previous = application.ApplicationLifetime;
+            application.ApplicationLifetime = new ClassicDesktopStyleApplicationLifetime { MainWindow = owner };
+            try
+            {
+                await body(owner);
+            }
+            finally
+            {
+                application.ApplicationLifetime = previous;
+                owner.Close();
+            }
+        });
+
+    private static GenericDialog ShownDialog(Window owner)
+    {
+        Dispatcher.UIThread.RunJobs();
+        return Assert.IsType<GenericDialog>(Assert.Single(owner.OwnedWindows));
+    }
+
+    private static void PressEscape(Window dialog)
+        => dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
+    #region MainWindowがない場合（表示不能）
+
+    [Fact]
+    public async Task WithoutAMainWindow_FileAndFolderDialogsReturnNull()
+    {
+        await RunInSession(async () =>
+        {
+            Assert.Null((Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow);
+            var service = new DialogService();
+
+            Assert.Null(await service.ShowOpenFileDialog("t"));
+            Assert.Null(await service.ShowSaveFileDialog("t"));
+            Assert.Null(await service.ShowSelectFolderDialog("t"));
+        });
+    }
+
+    [Fact]
+    public async Task WithoutAMainWindow_ChoiceDialogsReturnNull_AndThreeButtonDialogReturnsThird()
+    {
+        await RunInSession(async () =>
+        {
+            var service = new DialogService();
+
+            Assert.Null(await service.ShowGenericDialogAsync(new GenericDialogOptions()));
+            Assert.Null(await service.ShowWarningAsync("m"));
+            Assert.Null(await service.ShowConfirmAsync("m"));
+            Assert.Equal(ThreeButtonDialogResult.Third, await service.ShowThreeButtonDialogAsync(new ThreeButtonDialogOptions()));
+        });
+    }
+
+    [Fact]
+    public async Task WithoutAMainWindow_NotificationDialogsCompleteWithoutShowingAnything()
+    {
+        await RunInSession(async () =>
+        {
+            var service = new DialogService();
+
+            await service.ShowInformationAsync("m").WaitAsync(Timeout, TestContext.Current.CancellationToken);
+            await service.ShowAlertAsync("m").WaitAsync(Timeout, TestContext.Current.CancellationToken);
+            await service.ShowErrorAsync("m").WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        });
+    }
+
+    #endregion
+
+    #region Warningの結果（OK=true、取消・Esc・閉じる=false）
+
+    [Fact]
+    public async Task Warning_OkButtonReturnsTrue()
+    {
+        await WithMainWindow(async owner =>
+        {
+            var task = new DialogService().ShowWarningAsync("m");
+            var dialog = ShownDialog(owner);
+
+            ((GenericDialogViewModel)dialog.DataContext!).OkCommand.Execute(null);
+
+            Assert.True(await task.WaitAsync(Timeout, TestContext.Current.CancellationToken));
+        });
+    }
+
+    [Fact]
+    public async Task Warning_CancelButtonReturnsFalse()
+    {
+        await WithMainWindow(async owner =>
+        {
+            var task = new DialogService().ShowWarningAsync("m");
+            var dialog = ShownDialog(owner);
+
+            ((GenericDialogViewModel)dialog.DataContext!).CancelCommand.Execute(null);
+
+            Assert.False(await task.WaitAsync(Timeout, TestContext.Current.CancellationToken));
+        });
+    }
+
+    [Fact]
+    public async Task Warning_EscapeReturnsFalse()
+    {
+        await WithMainWindow(async owner =>
+        {
+            var task = new DialogService().ShowWarningAsync("m");
+            var dialog = ShownDialog(owner);
+
+            PressEscape(dialog);
+
+            Assert.False(await task.WaitAsync(Timeout, TestContext.Current.CancellationToken));
+        });
+    }
+
+    [Fact]
+    public async Task Warning_ClosingTheWindowReturnsFalse()
+    {
+        await WithMainWindow(async owner =>
+        {
+            var task = new DialogService().ShowWarningAsync("m");
+            var dialog = ShownDialog(owner);
+
+            dialog.Close();
+
+            Assert.False(await task.WaitAsync(Timeout, TestContext.Current.CancellationToken));
+        });
+    }
+
+    [Fact]
+    public async Task Confirm_EscapeReturnsFalse()
+    {
+        await WithMainWindow(async owner =>
+        {
+            var task = new DialogService().ShowConfirmAsync("m");
+            var dialog = ShownDialog(owner);
+
+            PressEscape(dialog);
+
+            Assert.False(await task.WaitAsync(Timeout, TestContext.Current.CancellationToken));
+        });
+    }
+
+    [Fact]
+    public async Task Information_EscapeClosesTheDialog()
+    {
+        await WithMainWindow(async owner =>
+        {
+            var task = new DialogService().ShowInformationAsync("m");
+            var dialog = ShownDialog(owner);
+
+            PressEscape(dialog);
+
+            await task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+            Assert.False(dialog.IsVisible);
+        });
+    }
+
+    #endregion
+
+    #region タイトル
+
+    [Fact]
+    public async Task OmittedTitle_UsesTheDefaultTitleOfTheDialogType()
+    {
+        await WithMainWindow(async owner =>
+        {
+            var task = new DialogService().ShowErrorAsync("m");
+            var dialog = ShownDialog(owner);
+
+            Assert.Equal(DialogTextProvider.ErrorTitle(), ((GenericDialogViewModel)dialog.DataContext!).Title);
+
+            PressEscape(dialog);
+            await task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        });
+    }
+
+    [Fact]
+    public async Task GivenTitle_IsShown()
+    {
+        await WithMainWindow(async owner =>
+        {
+            var task = new DialogService().ShowErrorAsync("m", "custom");
+            var dialog = ShownDialog(owner);
+
+            Assert.Equal("custom", ((GenericDialogViewModel)dialog.DataContext!).Title);
+
+            PressEscape(dialog);
+            await task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        });
+    }
+
+    #endregion
+}

@@ -6,7 +6,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using libQBAvalonia.Attributes;
 
 [DISingleton<IWindowService>]
-public class WindowService
+public sealed class WindowService
     : IWindowService
 {
     private readonly IServiceProvider _serviceProvider;
@@ -16,7 +16,7 @@ public class WindowService
         _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
     }
 
-    public Task ShowWindowAsync<TWindow, TViewModel>(object parameter = null!, Window owner = null!)
+    public Task ShowWindowAsync<TWindow, TViewModel>(object? parameter = null, Window? owner = null)
         where TWindow : Window, new()
         where TViewModel : class
     {
@@ -25,9 +25,9 @@ public class WindowService
 
     public async Task ShowWindowWithCallbackAsync<TWindow, TViewModel, TResult>
     (
-        object parameter = null!,
-        Window owner = null!,
-        Action<TResult> resultCallback = null!
+        object? parameter = null,
+        Window? owner = null,
+        Action<TResult?>? resultCallback = null
     )
         where TWindow : Window, new()
         where TViewModel : class
@@ -52,7 +52,7 @@ public class WindowService
             return;
         }
 
-        resultCallback(viewModel is IResultProvider<TResult> resultProvider ? resultProvider.GetResult() : default!);
+        resultCallback(viewModel is IResultProvider<TResult> resultProvider ? resultProvider.GetResult() : default);
     }
 
     public void CloseWindow(Window window)

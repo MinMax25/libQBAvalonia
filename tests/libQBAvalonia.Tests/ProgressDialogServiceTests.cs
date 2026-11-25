@@ -217,6 +217,19 @@ public class ProgressDialogServiceTests
     }
 
     [Fact]
+    public async Task NullOwner_IsRejected()
+    {
+        await RunInSession(async () =>
+        {
+            await Assert.ThrowsAsync<ArgumentNullException>(() => new ProgressDialogService().RunAsync(
+                null!,
+                new ProgressOptions(),
+                (_, _) => Task.CompletedTask,
+                TestContext.Current.CancellationToken));
+        });
+    }
+
+    [Fact]
     public async Task OwnerThatIsNotVisible_IsRejected()
     {
         await RunInSession(async () =>

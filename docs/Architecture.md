@@ -2,7 +2,7 @@
 
 ## 全体構成
 
-libQBAvaloniaはAvaloniaアプリケーションに組み込む共通ライブラリです。起動処理、DIスキャン、ナビゲーション、設定ファイルの保存先は利用側が決定します。実際の使用例は[QBTemplate](https://github.com/MinMax25/QBTemplate)を参照してください。
+libQBAvaloniaはAvaloniaデスクトップアプリケーションに組み込む共通ライブラリです。モバイル・ブラウザ向けの対応は含みません。起動処理、DIスキャン、ナビゲーション、設定ファイルの保存先は利用側が決定します。実際の使用例は[QBTemplate](https://github.com/MinMax25/QBTemplate)を参照してください。
 
 ```mermaid
 flowchart TB
@@ -49,7 +49,7 @@ libQBAvalonia/
 
 ### DialogServices
 
-`IDialogService`がファイル/フォルダ選択と共通メッセージダイアログをまとめます。`DialogTextProvider`は表示文言の差し込み口、`GenericDialogOptions`は共通ダイアログの表示内容を保持します。アプリ側で表示文言やDI登録を構成します。
+`IDialogService`がファイル/フォルダ選択と共通メッセージダイアログをまとめます。ownerは常にデスクトップ型lifetimeのMainWindowで、表示できない場合の扱いは[公開型リファレンス](ClassReference.md)の契約に従います。`DialogTextProvider`は表示文言の差し込み口、`GenericDialogOptions`は共通ダイアログの表示内容を保持します。アプリ側で表示文言やDI登録を構成します。
 
 ### WindowServices
 
@@ -61,7 +61,7 @@ libQBAvalonia/
 
 ## UndoRedoと表示補助
 
-`UndoManager`はUndo/Redoの2スタックと`IUndoableAction`を管理し、`CanUndo` / `CanRedo`を変更通知します。`PropertyChangeAction<T>`と`CompoundUndoableAction`を利用できます。永続化や履歴件数の上限はこの公開契約に含まれません。
+`UndoManager`はUndo/Redoの2スタックと`IUndoableAction`を管理し、`CanUndo` / `CanRedo`を変更通知します。`PropertyChangeAction<T>`と`CompoundUndoableAction`を利用できます。永続化や履歴件数の上限はこの公開契約に含まれません。アクションが例外を投げた場合の契約は[公開型リファレンス](ClassReference.md)を参照してください。
 
 `ContextMenuBehavior`はコンテキストメニュー要求を制御するBehaviorです。`ValueConverters`にはテーマ選択、真偽値反転、加算、文字列trimのコンバーターがあります。WPF向け`libQB`のBehavior群とは実装・対応範囲が異なります。
 

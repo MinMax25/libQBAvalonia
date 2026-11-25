@@ -82,6 +82,17 @@ public class LocExtensionTests
     }
 
     [Fact]
+    public async Task UnknownKeyWithAGroup_ShowsOnlyThePartAfterTheLastSeparator()
+    {
+        await RunInSession(() =>
+        {
+            var textBlock = BindText("No.Such.Group.KeyPart_ForTest");
+
+            Assert.Equal("KeyPart_ForTest", textBlock.Text);
+        });
+    }
+
+    [Fact]
     public async Task UnknownKeyWithoutAGroup_ShowsTheKeyItself()
     {
         await RunInSession(() =>

@@ -9,10 +9,10 @@
 | `LocalizationManager` | シングルトン。内蔵言語・外部言語パック・現在のカルチャを管理し、キーから翻訳文を返す。`INotifyPropertyChanged` を実装 |
 | `LocExtension` | AXAMLのマークアップ拡張（`{loc:Loc Key}`）。言語切り替えに追従するBindingを返す |
 | `LocalizedString` | キーごとの内部ソースオブジェクト（内部クラス）。切り替えの通知を `Value` へ中継する |
-| `LanguagePack` | 外部言語パック1つ分の翻訳（グループ名 → キー → 文言） |
+| `LanguagePack`（内部型） | 外部言語パック1つ分の翻訳（グループ名 → キー → 文言） |
 | `LanguagePackError` | 無効にしたパックの失敗情報（フォルダ名・パス・原因） |
 | `LanguageInfo` | 利用可能な言語（コード・表示名・内蔵か） |
-| `ResxReader` / `ResxFormatException` | RESXの読み込みと形式エラー |
+| `ResxReader` / `ResxFormatException`（内部型） | RESXの読み込みと形式エラー |
 
 ## キーと解決順
 
@@ -29,7 +29,11 @@
 
 `Require<T>(...)` は同じ順序で解決し、見つからなければ `KeyNotFoundException` を投げます。キーは `Require(() => Resources.Xxx)`（プロパティ式）または `Require<Resources>("Xxx")` で指定します。
 
-`LocExtension` はキー文字列を受け取り、`LocalizedString` のBindingを返します。キーを解決できない場合は、読み込み済みアセンブリのResourcesクラスから探し、それでも見つからなければキー名を表示します。
+`LocExtension` はキー文字列を受け取り、`LocalizedString` のBindingを返します。キーを解決できない場合は、読み込み済みアセンブリのResourcesクラスから探し、それでも見つからなければキー名を表示します。表示するのは、グループ付きのキー（`グループ名.キー名`）では最後の区切り以降のキー部分、グループのないキーではキー文字列そのものです。キーが空（`null`を含む）の場合は空文字列を返します。
+
+## 初期化とスレッドの前提
+
+`LocalizationManager`はスレッド安全ではありません。アプリ起動時に、UIスレッド上で`RegisterResourceManager`と`Initialize`を済ませ、以後は登録を変更しない前提です。`SetCulture`もUIスレッドで呼びます。`PropertyChanged`は呼び出したスレッドで発火します。
 
 ## 動的言語切り替え
 
@@ -58,7 +62,7 @@
 
 ### RESXの形式
 
-`ResxReader.Load` が扱える形式は次のとおりです。
+内部の`ResxReader.Load` が扱える形式は次のとおりです。
 
 - ルート要素が `root`（名前空間なし）である必要があります。
 - `data` 要素が `name` 属性と `value` 要素を持つ文字列リソースである必要があります。

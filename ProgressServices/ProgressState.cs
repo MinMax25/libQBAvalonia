@@ -4,7 +4,7 @@ using libQBAvalonia.DialogServices;
 
 namespace libQBAvalonia.ProgressServices;
 
-public partial class ProgressState : ObservableObject
+internal partial class ProgressState : ObservableObject
 {
     private readonly CancellationTokenSource cancellation;
     private readonly string cancellingText;

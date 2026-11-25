@@ -2,7 +2,7 @@ using System.IO;
 
 namespace libQBAvalonia.Localization;
 
-public sealed class LanguagePack
+internal sealed class LanguagePack
 {
     public string Code { get; }
 
