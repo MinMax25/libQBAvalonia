@@ -1,0 +1,70 @@
+# libQBAvalonia 公開型ベースライン（型名・種別・sealedの簡易比較用）
+# 公開型一覧は、公開API契約の確定内容（internal化6型、sealed化3型、null許容契約の整理）に沿って確認したもの。
+# 公開メンバーの互換性は、このファイルでは比較しない。
+# 書式：public <種別> <名前空間付きの型名>（ネストした型は対象外、ジェネリック型は名前に `個数 を付ける）
+#
+# 公開API契約の確定内容では、次の型はpublicであってはならない（NOT-PUBLIC）。
+NOT-PUBLIC libQBAvalonia.Localization.LanguagePack
+NOT-PUBLIC libQBAvalonia.Localization.ResxReader
+NOT-PUBLIC libQBAvalonia.Localization.ResxFormatException
+NOT-PUBLIC libQBAvalonia.ProgressServices.ProgressState
+NOT-PUBLIC libQBAvalonia.ProgressServices.ProgressView
+NOT-PUBLIC libQBAvalonia.ProgressServices.ProgressSpinner
+NOT-PUBLIC libQBAvalonia.Localization.LocalizedString
+#
+# Avalonia XAMLコンパイラが生成する公開型（製品の公開APIではない）。
+public class CompiledAvaloniaXaml.!AvaloniaResources
+public class CompiledAvaloniaXaml.!XamlLoader
+public abstract class libQBAvalonia.Attributes.DIAttribute
+public abstract class libQBAvalonia.Attributes.DIPageAttribute
+public class libQBAvalonia.Attributes.DIPageAttribute`1
+public class libQBAvalonia.Attributes.DISingletonAttribute
+public class libQBAvalonia.Attributes.DISingletonAttribute`1
+public class libQBAvalonia.Attributes.DIUserControlAttribute`1
+public class libQBAvalonia.Attributes.DIWindowAttribute`1
+public class libQBAvalonia.Attributes.DIWindowAttribute`2
+public enum libQBAvalonia.Attributes.PageCacheMode
+public class libQBAvalonia.Behaviors.ContextMenuBehavior
+public sealed class libQBAvalonia.DialogServices.DialogService
+public static class libQBAvalonia.DialogServices.DialogTextProvider
+public enum libQBAvalonia.DialogServices.DialogType
+public class libQBAvalonia.DialogServices.GenericDialog
+public class libQBAvalonia.DialogServices.GenericDialogOptions
+public class libQBAvalonia.DialogServices.GenericDialogViewModel
+public interface libQBAvalonia.DialogServices.IDialogService
+public sealed class libQBAvalonia.DialogServices.ThreeButtonDialogOptions
+public enum libQBAvalonia.DialogServices.ThreeButtonDialogResult
+public enum libQBAvalonia.Enums.BaseTheme
+public sealed class libQBAvalonia.Localization.LanguageInfo
+public sealed class libQBAvalonia.Localization.LanguagePackError
+public class libQBAvalonia.Localization.LocExtension
+public sealed class libQBAvalonia.Localization.LocalizationManager
+public interface libQBAvalonia.ProgressServices.IProgressDialogService
+public sealed class libQBAvalonia.ProgressServices.ProgressDialogService
+public sealed class libQBAvalonia.ProgressServices.ProgressOptions
+public sealed class libQBAvalonia.ProgressServices.ProgressOverlayHost
+public enum libQBAvalonia.ProgressServices.ProgressPresentation
+public sealed class libQBAvalonia.ProgressServices.ProgressUpdate
+public interface libQBAvalonia.Settings.ISettingStore`1
+public sealed class libQBAvalonia.Settings.SettingBackupException
+public sealed class libQBAvalonia.Settings.SettingLoadResult`1
+public enum libQBAvalonia.Settings.SettingLoadStatus
+public sealed class libQBAvalonia.Settings.SettingReadException
+public sealed class libQBAvalonia.Settings.SettingSaveException
+public abstract class libQBAvalonia.Settings.SettingStoreException
+public sealed class libQBAvalonia.Settings.TomlSettingStore`1
+public class libQBAvalonia.UndoRedo.CompoundUndoableAction
+public interface libQBAvalonia.UndoRedo.IUndoManager
+public interface libQBAvalonia.UndoRedo.IUndoableAction
+public class libQBAvalonia.UndoRedo.PropertyChangeAction`1
+public sealed class libQBAvalonia.UndoRedo.UndoManager
+public static class libQBAvalonia.UndoRedo.UndoManagerExtensions
+public class libQBAvalonia.ValueConverters.BaseThemeConverter
+public class libQBAvalonia.ValueConverters.IncrementConverter
+public class libQBAvalonia.ValueConverters.InverseBoolConverter
+public class libQBAvalonia.ValueConverters.TrimConverter
+public interface libQBAvalonia.WindowServices.IParameterReceiver
+public interface libQBAvalonia.WindowServices.IResultProvider`1
+public interface libQBAvalonia.WindowServices.IWindowClosingAware
+public interface libQBAvalonia.WindowServices.IWindowService
+public sealed class libQBAvalonia.WindowServices.WindowService

@@ -1,6 +1,6 @@
 # Settings（設定ストア）
 
-`libQBAvalonia.Settings` の仕様を説明します。保存先や設定項目の決定、異常時に起動を継続するか中止するかの判断、通知は、利用するアプリの責務であり、QBTemplateの [Settings](https://github.com/MinMax25/QBTemplate/blob/main/docs/Settings.md) に説明があります。概要は [README](../README.md) を参照してください。
+`libQBAvalonia.Settings` の仕様を説明します。保存先や設定項目の決定、異常時に起動を継続するか中止するかの判断、通知は、利用するアプリの責務です。概要は [README](../README.md) を参照してください。
 
 ## 構成
 

@@ -2,7 +2,7 @@
 
 ## 全体構成
 
-libQBAvaloniaはAvaloniaデスクトップアプリケーションに組み込む共通ライブラリです。モバイル・ブラウザ向けの対応は含みません。起動処理、DIスキャン、ナビゲーション、設定ファイルの保存先は利用側が決定します。実際の使用例は[QBTemplate](https://github.com/MinMax25/QBTemplate)を参照してください。
+libQBAvaloniaはAvaloniaデスクトップアプリケーションに組み込む共通ライブラリです。モバイル・ブラウザ向けの対応は含みません。起動処理、DIスキャン、ナビゲーション、設定ファイルの保存先は利用側が決定します。
 
 ```mermaid
 flowchart TB
@@ -43,7 +43,7 @@ libQBAvalonia/
 
 ## DI属性とページ管理の境界
 
-`DIPage<TView>`、`DIUserControl<TView>`、`DIWindow<...>`、`DISingleton<...>`は登録意図を表すメタデータです。`DIPage`の`CacheMode`は`Disabled`が既定です。ライブラリはアプリ固有のナビゲーション実装を含みません。QBTemplateが属性のスキャン、DIスコープとVisual Treeのキャッシュを管理します。詳細は[QBTemplateのNavigation](https://github.com/MinMax25/QBTemplate/blob/main/docs/Navigation.md)を参照してください。
+`DIPage<TView>`、`DIUserControl<TView>`、`DIWindow<...>`、`DISingleton<...>`は登録意図を表すメタデータです。`DIPage`の`CacheMode`は`Disabled`が既定です。ライブラリはアプリ固有のナビゲーション実装を含みません。属性のスキャン、DIスコープとVisual Treeのキャッシュの管理は、利用側アプリが実装します。
 
 ## UIサービス
 

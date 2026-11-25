@@ -1,0 +1,109 @@
+name: Package candidate
+
+# 公開候補のnupkg・snupkgを生成して検査する。手動実行のみで、NuGetへの公開は行わない。
+# 公開は、検査に合格したArtifactをユーザーが取得して手動で行う（検査後のローカル再packによる公開は禁止）。
+# 採用の前に、同一コミットに対する通常CI（ci.yml）がWindows・Linuxの両方で成功していることを確認すること。
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to verify against the checked-out commit (for example v1.0.0). Optional.'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  # ci.yml のDOTNET_SDK_VERSIONと同じ値にすること
+  DOTNET_SDK_VERSION: '10.0.404'
+
+jobs:
+  candidate:
+    name: candidate (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Validate inputs
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if ($env:RELEASE_TAG -and $env:RELEASE_TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'release_tag must look like v1.0.0' }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-tags: true
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-sdk
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+          skip-lts-prepass: true
+
+      - name: Verify SDK
+        env:
+          SDK_INSTALL_DIR: ${{ runner.temp }}/dotnet-sdk
+        run: |
+          $actual = (dotnet --version).Trim()
+          $path = [System.IO.Path]::GetFullPath((Get-Command dotnet).Source)
+          $sdks = @(dotnet --list-sdks)
+          Write-Host "dotnet: $path"
+          Write-Host "sdk: $actual"
+          if ($actual -ne $env:DOTNET_SDK_VERSION) { throw "Expected SDK $($env:DOTNET_SDK_VERSION), observed $actual" }
+          if ($sdks.Count -ne 1) { throw "Expected exactly one SDK in the dedicated install directory, observed $($sdks.Count)" }
+          $root = [System.IO.Path]::GetFullPath($env:SDK_INSTALL_DIR)
+          if (-not $path.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) { throw 'dotnet is not resolved from the dedicated install directory' }
+
+      - name: Restore (with vulnerability audit)
+        run: dotnet restore libQBAvalonia.sln -p:NuGetAudit=true -p:NuGetAuditMode=all '-p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904'
+
+      - name: Build (Release)
+        run: dotnet build libQBAvalonia.sln -c Release --no-restore
+
+      - name: Test (Release)
+        run: |
+          dotnet test --solution libQBAvalonia.sln -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Pack (Release)
+        run: dotnet pack libQBAvalonia.csproj -c Release --no-build -o candidate
+
+      - name: Inspect packages
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $arguments = @{
+            PackageDirectory = 'candidate'
+            Mode             = 'CI'
+            ExpectedCommit   = $env:GITHUB_SHA
+            ReportPath       = 'candidate/inspection-report.txt'
+            ChecksumPath     = 'candidate/SHA256SUMS.txt'
+          }
+          if ($env:RELEASE_TAG) { $arguments['ReleaseTag'] = $env:RELEASE_TAG }
+          ./.github/scripts/inspect-package.ps1 @arguments
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Summary
+        run: |
+          Get-Content candidate/inspection-report.txt | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload candidate artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libQBAvalonia-candidate-${{ github.sha }}
+          path: |
+            candidate/*.nupkg
+            candidate/*.snupkg
+            candidate/SHA256SUMS.txt
+            candidate/inspection-report.txt
+          retention-days: 30
+          if-no-files-found: error

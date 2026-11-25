@@ -1,6 +1,6 @@
 # Localization（ローカライズ）
 
-`libQBAvalonia.Localization` の仕様を説明します。アプリでの使い方（キー指定、設定との関係、起動時の通知）は、利用例であるQBTemplateの [Localization](https://github.com/MinMax25/QBTemplate/blob/main/docs/Localization.md) を参照してください。概要は [README](../README.md) を参照してください。
+`libQBAvalonia.Localization` の仕様を説明します。アプリでの使い方（キー指定、設定との関係、起動時の通知）は利用側アプリの責務です。概要は [README](../README.md) を参照してください。
 
 ## 構成
 
@@ -25,7 +25,7 @@
 3. グループが一致しない場合は、登録済みの各ResourceManagerへキーだけで問い合わせます。
 4. 見つからなければ `null` を返します。
 
-翻訳済みの文言からキーを探す逆引きは行いません（M-2）。同じ文言を持つ別キーは、互いに取り違えられません。
+翻訳済みの文言からキーを探す逆引きは行いません。同じ文言を持つ別キーは、互いに取り違えられません。
 
 `Require<T>(...)` は同じ順序で解決し、見つからなければ `KeyNotFoundException` を投げます。キーは `Require(() => Resources.Xxx)`（プロパティ式）または `Require<Resources>("Xxx")` で指定します。
 
@@ -41,9 +41,9 @@
 
 - 外部言語パックのコードなら、そのパックを有効にします。それ以外は内蔵リソースを使います。
 - カルチャコードが不正な場合は、現在のUIカルチャにフォールバックします。
-- `SetCulture` はスレッドのカルチャやアプリ側のResourcesクラスのカルチャを変更しません。それらはアプリ側の責務で、QBTemplateでは `SettingService.ApplyLanguage` が担当します。
+- `SetCulture` はスレッドのカルチャやアプリ側のResourcesクラスのカルチャを変更しません。それらはアプリ側の責務です。
 
-## 外部言語パック（M-4）
+## 外部言語パック
 
 `Initialize(languagesFolderPath)` が、指定フォルダ直下のサブフォルダを走査してパックを検証・登録します。フォルダ名がカルチャコードになります。フォルダは名前順に処理します。
 

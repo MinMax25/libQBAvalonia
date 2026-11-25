@@ -114,7 +114,7 @@
 
 `LanguagePack`、`ResxReader`、`ResxFormatException`は内部型で、公開APIではありません。`TryGetOverride`は公開されています。
 
-翻訳の逆引きは廃止済みです。詳細なキー解決、形式検証、カルチャの扱いは[Localization](Localization.md)を参照してください。
+翻訳の逆引きは行いません。詳細なキー解決、形式検証、カルチャの扱いは[Localization](Localization.md)を参照してください。
 
 ## Settings（`libQBAvalonia.Settings`）
 
