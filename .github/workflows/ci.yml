@@ -1,5 +1,6 @@
 name: CI
 
+# 通常CI。Windows・Linuxでビルドと単体テストを実行する。公開候補の生成は package-candidate.yml で行う。
 on:
   push:
     branches: [main]
