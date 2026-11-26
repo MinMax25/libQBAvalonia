@@ -134,11 +134,11 @@ $deps = @{}
 foreach ($d in @($group[0].dependency)) { if ($d) { $deps[$d.id] = $d.version } }
 $expectedDeps = @{}
 foreach ($pkgRef in $csproj.SelectNodes('//PackageReference')) { $expectedDeps[$pkgRef.GetAttribute('Include')] = $pkgRef.GetAttribute('Version') }
-$depsEqual = ($deps.Count -eq $expectedDeps.Count -and $deps.Count -eq 5)
+$depsEqual = ($deps.Count -eq $expectedDeps.Count -and $deps.Count -eq 7)
 foreach ($k in $expectedDeps.Keys) { if (-not $deps.ContainsKey($k) -or $deps[$k] -cne $expectedDeps[$k]) { $depsEqual = $false } }
-Test-Check '直接依存が5件で、csprojのPackageReferenceとバージョンまで一致' $depsEqual "件数 $($deps.Count)"
-$forbiddenDep = '(?i)DataGrid|xunit|Microsoft\.NET\.Test|Microsoft\.Testing|TestPlatform|Avalonia\.Headless|Avalonia\.Themes'
-Test-Check '依存に DataGrid・テスト関連パッケージがない' (@($deps.Keys | Where-Object { $_ -match $forbiddenDep }).Count -eq 0)
+Test-Check '直接依存が7件で、csprojのPackageReferenceとバージョンまで一致' $depsEqual "件数 $($deps.Count)"
+$forbiddenDep = '(?i)xunit|Microsoft\.NET\.Test|Microsoft\.Testing|TestPlatform|Avalonia\.Headless|Avalonia\.Themes'
+Test-Check '依存にテスト関連・テーマパッケージがない' (@($deps.Keys | Where-Object { $_ -match $forbiddenDep }).Count -eq 0)
 
 $sn = Read-Nuspec $snupkg
 Test-Check 'snupkgのnuspec: SymbolsPackage型・repository commit' (($sn.package.metadata.packageTypes.packageType.name -ceq 'SymbolsPackage') -and ($sn.package.metadata.repository.commit -ceq $ExpectedCommit))
@@ -238,9 +238,9 @@ $badNamespace = @($allTypeNames | Where-Object { $_ -notmatch '^(libQBAvalonia|C
 $testLike = @($allTypeNames | Where-Object { $_ -match '(?i)\.Tests?(\.|$)|TestApp|TestResources|TestSettings|HeadlessTestSession' })
 Test-Check '型が製品の名前空間（libQBAvalonia.*、生成物）だけで、テスト用の型がない' (($badNamespace.Count -eq 0) -and ($testLike.Count -eq 0)) "対象外の名前空間 $($badNamespace.Count) 件（$((@($badNamespace) | Select-Object -First 3) -join ', ')）、テスト用 $($testLike.Count) 件"
 
-$forbiddenRef = '(?i)xunit|Microsoft\.NET\.Test|Microsoft\.TestPlatform|Microsoft\.Testing|Avalonia\.Headless|Avalonia\.Themes|DataGrid|libQBAvalonia\.Tests'
+$forbiddenRef = '(?i)xunit|Microsoft\.NET\.Test|Microsoft\.TestPlatform|Microsoft\.Testing|Avalonia\.Headless|Avalonia\.Themes|libQBAvalonia\.Tests'
 $refNames = @($mr.AssemblyReferences | ForEach-Object { $mr.GetString($mr.GetAssemblyReference($_).Name) })
-Test-Check 'アセンブリ参照にテスト関連・DataGridがない' (@($refNames | Where-Object { $_ -match $forbiddenRef }).Count -eq 0) "参照 $($refNames.Count) 件"
+Test-Check 'アセンブリ参照にテスト関連・テーマがない' (@($refNames | Where-Object { $_ -match $forbiddenRef }).Count -eq 0) "参照 $($refNames.Count) 件"
 
 $resNames = @($mr.ManifestResources | ForEach-Object { $mr.GetString($mr.GetManifestResource($_).Name) })
 Test-Check '埋め込みリソースが !AvaloniaResources だけ' (($resNames.Count -eq 1) -and ($resNames[0] -ceq '!AvaloniaResources')) "リソース $($resNames.Count) 件"

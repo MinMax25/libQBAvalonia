@@ -23,7 +23,9 @@ libQBAvaloniaはQBシリーズのAvaloniaアプリケーションで再利用す
 | 名前空間・フォルダ | 提供内容 | 詳細 |
 |---|---|---|
 | `Attributes` | DI登録意図を示す属性、`PageCacheMode` | [公開型リファレンス](ClassReference.md) |
-| `Behaviors` | コンテキストメニュー要求を抑制するBehavior | [アーキテクチャ](Architecture.md) |
+| `Behaviors` | コンテキストメニュー要求の抑制、DataGrid操作・件数通知Behavior | [共通UI拡張](Controls.md)、[アーキテクチャ](Architecture.md) |
+| `Controls` | ComboBoxクリア補助、FlyoutColorPicker、DataGridStatusBar | [共通UI拡張](Controls.md) |
+| `Themes` | FluentTheme向けクリア付きComboBox／TextBoxの選択式Style | [共通UI拡張](Controls.md) |
 | `DialogServices` | ファイル・フォルダ選択、共通メッセージダイアログ | [公開型リファレンス](ClassReference.md) |
 | `WindowServices` | DIで解決したViewModelを使うモーダルウィンドウ | [公開型リファレンス](ClassReference.md) |
 | `ProgressServices` | Overlay / Modal進捗表示、キャンセル・進捗報告 | [利用ガイド](../ProgressServices/README.md) |
@@ -47,6 +49,7 @@ NuGetパッケージ`libQBAvalonia`として利用します。導入方法とソ
 
 ## 関連文書
 
+- [共通UI拡張](Controls.md)：共通UIのStyle登録、AXAML例と公開契約
 - [アーキテクチャ](Architecture.md)：モジュール構成と責務
 - [公開型リファレンス](ClassReference.md)：主要な公開型・API
 - [Localization](Localization.md)：言語パックとキー解決
