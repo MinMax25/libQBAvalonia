@@ -20,7 +20,7 @@ QBシリーズのAvaloniaデスクトップアプリケーションで共用す�
 - Undo/Redoの履歴管理とプロパティ変更アクション
 - ResourceManagerと外部resx言語パックを統合するローカライズ基盤（`{loc:Loc …}` によるAXAMLからの参照、実行中の言語切り替え）
 - TOML形式の汎用設定ストア（破損の検出とバックアップ）
-- Avaloniaの表示補助（コンテキストメニュー制御Behavior、値コンバーター）
+- Avaloniaの表示補助（ComboBoxHelper、開閉通知付きFlyoutColorPicker、DataGridの件数表示と操作Behavior、コンテキストメニューBehavior、値コンバーター）
 - DI登録意図を表す属性メタデータ
 
 起動処理、DIコンテナーの構築と属性のスキャン、画面遷移、アプリ固有の設定モデルは含みません。これらは利用側アプリケーションで実装します。
@@ -33,7 +33,7 @@ QBシリーズのAvaloniaデスクトップアプリケーションで共用す�
 | UI | Avalonia 12.2.0 |
 | 対象 | **デスクトップ向け**（`IClassicDesktopStyleApplicationLifetime` を使うAvaloniaデスクトップアプリ） |
 | 対象外 | モバイル、ブラウザ、AOT・トリミング |
-| 主な依存 | Avalonia 12.2.0、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
+| 主な依存 | Avalonia 12.2.0、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.0、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
 
 ## 導入
 
@@ -120,6 +120,7 @@ store.Save(settings);
 
 | 文書 | 内容 |
 |---|---|
+| [docs/Controls.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Controls.md) | 共通UIのStyle登録、AXAML例と公開契約 |
 | [docs/Overview.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Overview.md) | 対象環境、提供機能の一覧、利用アプリとの責務分担 |
 | [docs/Architecture.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Architecture.md) | 全体構成、UIサービス、UndoRedo、表示補助、永続化の位置づけ |
 | [docs/ClassReference.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/ClassReference.md) | 主要な公開型・APIのリファレンスと、各サービスの契約 |

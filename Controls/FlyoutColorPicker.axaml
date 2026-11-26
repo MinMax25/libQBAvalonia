@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="libQBAvalonia.Controls.FlyoutColorPicker"
+             AutomationProperties.Name="Color">
+    <DropDownButton x:Name="Trigger" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <DropDownButton.Flyout>
+            <Flyout Opened="OnOpened" Closed="OnClosed">
+                <ColorView x:Name="Editor" />
+            </Flyout>
+        </DropDownButton.Flyout>
+        <Border x:Name="Swatch" Width="36" Height="14"
+                BorderBrush="{DynamicResource ComboBoxBorderBrush}" BorderThickness="1" CornerRadius="2" />
+    </DropDownButton>
+</UserControl>

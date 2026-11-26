@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Themes.Fluent;
+using Avalonia.Markup.Xaml.Styling;
 
 namespace libQBAvalonia.Tests;
 
@@ -10,5 +11,9 @@ public sealed class TestApp : Application
     public override void Initialize()
     {
         Styles.Add(new FluentTheme());
+        Styles.Add(new StyleInclude((Uri?)null) { Source = new Uri("avares://libQBAvalonia/Themes/ClearableComboBox.axaml") });
+        Styles.Add(new StyleInclude((Uri?)null) { Source = new Uri("avares://libQBAvalonia/Themes/ClearableTextBox.axaml") });
+        Styles.Add(new StyleInclude((Uri?)null) { Source = new Uri("avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml") });
+        Styles.Add(new StyleInclude((Uri?)null) { Source = new Uri("avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml") });
     }
 }

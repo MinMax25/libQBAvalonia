@@ -1,0 +1,80 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:qb="using:libQBAvalonia.Controls">
+    <Styles.Resources>
+        <ControlTheme x:Key="QbClearableComboBoxTheme" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <DataValidationErrors>
+                        <Border x:Name="Frame"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                            <Grid ColumnDefinitions="*,Auto,30">
+                                <ContentPresenter Margin="{TemplateBinding Padding}" ClipToBounds="True"
+                                                  HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                  Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" />
+                                <TextBlock Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                           Text="{TemplateBinding PlaceholderText}"
+                                           Foreground="{TemplateBinding PlaceholderForeground}"
+                                           IsVisible="{ReflectionBinding SelectionBoxItem, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNull}}" />
+                                <qb:ComboBoxClearButton x:Name="ClearButton" Grid.Column="1" IsVisible="False"
+                                                       Padding="4,0" MinWidth="24" MinHeight="0"
+                                                       HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                                       VerticalAlignment="Stretch"
+                                                       Background="Transparent" BorderThickness="0">
+                                    <PathIcon Width="12" Height="12" IsHitTestVisible="False"
+                                              Data="M0,1 L1,0 6,5 11,0 12,1 7,6 12,11 11,12 6,7 1,12 0,11 5,6 Z" />
+                                </qb:ComboBoxClearButton>
+                                <Path Grid.Column="2" Data="M0,0 L4,4 8,0" Stroke="{TemplateBinding Foreground}"
+                                      StrokeThickness="1.25" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      IsHitTestVisible="False" />
+                                <Popup Name="PART_Popup"
+                                       IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
+                                       PlacementTarget="{ReflectionBinding RelativeSource={RelativeSource TemplatedParent}}"
+                                       Placement="Bottom"
+                                       IsLightDismissEnabled="True"
+                                       InheritsTransform="True">
+                                    <Border MinWidth="{ReflectionBinding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                                            MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                            Background="{DynamicResource ComboBoxDropDownBackground}"
+                                            BorderBrush="{DynamicResource ComboBoxDropDownBorderBrush}"
+                                            BorderThickness="1" CornerRadius="{DynamicResource OverlayCornerRadius}">
+                                        <ScrollViewer HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                                      VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                                            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                        </ScrollViewer>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </Border>
+                    </DataValidationErrors>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover /template/ Border#Frame">
+                <Setter Property="Background" Value="{DynamicResource ComboBoxBackgroundPointerOver}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxBorderBrushPointerOver}" />
+            </Style>
+            <Style Selector="^:pressed /template/ Border#Frame">
+                <Setter Property="Background" Value="{DynamicResource ComboBoxBackgroundPressed}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxBorderBrushPressed}" />
+            </Style>
+            <Style Selector="^:error /template/ Border#Frame">
+                <Setter Property="BorderBrush" Value="{DynamicResource SystemControlErrorTextForegroundBrush}" />
+            </Style>
+            <Style Selector="^:focus-within /template/ Border#Frame">
+                <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxBackgroundBorderBrushFocused}" />
+            </Style>
+            <Style Selector="^:disabled /template/ Border#Frame">
+                <Setter Property="Background" Value="{DynamicResource ComboBoxBackgroundDisabled}" />
+                <Setter Property="Opacity" Value="0.6" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+    <Style Selector="ComboBox:qb-clear-enabled[IsEditable=False]">
+        <Setter Property="Theme" Value="{StaticResource QbClearableComboBoxTheme}" />
+    </Style>
+</Styles>

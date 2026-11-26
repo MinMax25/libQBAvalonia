@@ -1,0 +1,17 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="TextBox.qb-clear-text[AcceptsReturn=False][IsReadOnly=False]:not(:empty)">
+        <Setter Property="InnerRightContent">
+            <Template>
+                <Button Name="QbClearTextButton" Padding="4,0" MinWidth="24" MinHeight="0"
+                        VerticalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center" Background="Transparent" BorderThickness="0"
+                        AutomationProperties.Name="Clear text" ToolTip.Tip="Clear text"
+                        Command="{Binding $parent[TextBox].Clear}">
+                    <PathIcon Width="12" Height="12" IsHitTestVisible="False"
+                              Data="M0,1 L1,0 6,5 11,0 12,1 7,6 12,11 11,12 6,7 1,12 0,11 5,6 Z" />
+                </Button>
+            </Template>
+        </Setter>
+    </Style>
+</Styles>

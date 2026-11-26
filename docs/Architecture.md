@@ -1,5 +1,8 @@
 # libQBAvalonia アーキテクチャ
 
+更新者：Codex
+最終更新日時：2026-11-26 13:55
+
 ## 全体構成
 
 libQBAvaloniaはAvaloniaデスクトップアプリケーションに組み込む共通ライブラリです。モバイル・ブラウザ向けの対応は含みません。起動処理、DIスキャン、ナビゲーション、設定ファイルの保存先は利用側が決定します。
@@ -31,6 +34,8 @@ flowchart TB
 libQBAvalonia/
   Attributes/       DI属性・PageCacheMode
   Behaviors/        AvaloniaのBehavior
+  Controls/         添付プロパティと共通コントロール
+  Themes/           選択して読み込むFluent向けStyle
   DialogServices/   共通ダイアログ、ファイル選択
   Enums/            共通Enum
   Localization/     ローカライズ、RESX検証
@@ -64,6 +69,8 @@ libQBAvalonia/
 `UndoManager`はUndo/Redoの2スタックと`IUndoableAction`を管理し、`CanUndo` / `CanRedo`を変更通知します。`PropertyChangeAction<T>`と`CompoundUndoableAction`を利用できます。永続化や履歴件数の上限はこの公開契約に含まれません。アクションが例外を投げた場合の契約は[公開型リファレンス](ClassReference.md)を参照してください。
 
 `ContextMenuBehavior`はコンテキストメニュー要求を制御するBehaviorです。`ValueConverters`にはテーマ選択、真偽値反転、加算、文字列trimのコンバーターがあります。WPF向け`libQB`のBehavior群とは実装・対応範囲が異なります。
+
+ComboBoxHelperはFluentの非編集ComboBoxへクリア操作を追加します。FlyoutColorPickerはライブ色編集と開閉を通知します。DataGridExtendBehaviorは選択・編集・ソート操作を提供します。導入と契約は[共通UI拡張](Controls.md)を参照してください。
 
 ## LocalizationとSettings
 
