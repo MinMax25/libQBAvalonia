@@ -44,7 +44,8 @@ public class WindowServiceTests
     }
 
     private static Task RunInSession(Func<Task> body)
-        => HeadlessTestSession.Instance.Value.Dispatch(body, TestContext.Current.CancellationToken);
+        // Func<Task>をそのまま渡すと内側のTaskが待たれないため、値を返す形にして完了まで待つ
+        => HeadlessTestSession.Instance.Value.Dispatch(async () => { await body(); return true; }, TestContext.Current.CancellationToken);
 
     [Fact]
     public void Constructor_RejectsANullServiceProvider()

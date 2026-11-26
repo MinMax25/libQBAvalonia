@@ -44,7 +44,8 @@ public class ProgressDialogServiceTests
     }
 
     private static Task RunInSession(Func<Task> body)
-        => HeadlessTestSession.Instance.Value.Dispatch(body, TestContext.Current.CancellationToken);
+        // Func<Task>をそのまま渡すと内側のTaskが待たれないため、値を返す形にして完了まで待つ
+        => HeadlessTestSession.Instance.Value.Dispatch(async () => { await body(); return true; }, TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task Overlay_DisablesSiblingsWhileRunning_AndRestoresThemAfterwards()
@@ -294,6 +295,163 @@ public class ProgressDialogServiceTests
 
             Assert.False(dialog.IsVisible);
             Assert.Empty(owner.Window.OwnedWindows);
+            owner.Window.Close();
+        });
+    }
+
+    public enum Ending { Completed, Canceled, Failed }
+
+    // 非同期コマンドの開始ボタンと同じく、実行中は無効でRunAsyncの完了後に有効になるボタンを用意する。
+    // ボタンはOverlayが直接無効化しないよう、Panelの内側に置く
+    private static async Task<(OwnerParts Owner, Button Start, Button Other)> RunWithDisabledStartButton(
+        ProgressPresentation presentation, Ending ending = Ending.Completed, ProgressDialogService? service = null)
+    {
+        var owner = CreateOwner();
+        var start = new Button { Content = "start" };
+        var other = new Button { Content = "other" };
+        ((Grid)owner.Window.Content!).Children.Insert(0, new StackPanel { Children = { start, other } });
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(start.Focus());
+
+        await RunDisabling(owner, start, presentation, ending, service ?? new ProgressDialogService());
+        return (owner, start, other);
+    }
+
+    private static async Task RunDisabling(OwnerParts owner, Button start, ProgressPresentation presentation, Ending ending, ProgressDialogService service)
+    {
+        using var external = new CancellationTokenSource();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var run = service.RunAsync(
+            owner.Window,
+            new ProgressOptions { Presentation = presentation, CanCancel = true },
+            async (_, token) =>
+            {
+                started.SetResult();
+                await gate.Task.WaitAsync(token);
+                if (ending == Ending.Failed) throw new InvalidOperationException("boom");
+            },
+            external.Token);
+        await started.Task.WaitAsync(Timeout);
+        start.IsEnabled = false;
+
+        if (ending == Ending.Canceled) external.Cancel();
+        else gate.SetResult();
+
+        if (ending == Ending.Completed) await run.WaitAsync(Timeout);
+        else if (ending == Ending.Canceled) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run.WaitAsync(Timeout));
+        else await Assert.ThrowsAsync<InvalidOperationException>(() => run.WaitAsync(Timeout));
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static object? Focused(Window window) => window.FocusManager?.GetFocusedElement();
+
+    [Theory]
+    [InlineData(ProgressPresentation.Overlay, Ending.Completed)]
+    [InlineData(ProgressPresentation.Overlay, Ending.Canceled)]
+    [InlineData(ProgressPresentation.Overlay, Ending.Failed)]
+    [InlineData(ProgressPresentation.Modal, Ending.Completed)]
+    [InlineData(ProgressPresentation.Modal, Ending.Canceled)]
+    [InlineData(ProgressPresentation.Modal, Ending.Failed)]
+    public async Task FocusIsRestoredOnce_WhenTheDisabledTargetBecomesEnabled(ProgressPresentation presentation, Ending ending)
+    {
+        await RunInSession(async () =>
+        {
+            var (owner, start, other) = await RunWithDisabledStartButton(presentation, ending);
+            Assert.True(PendingFocusRestore.IsPending(owner.Window));
+            Assert.NotSame(start, Focused(owner.Window));
+
+            start.IsEnabled = true;
+
+            Assert.Same(start, Focused(owner.Window));
+            Assert.False(PendingFocusRestore.IsPending(owner.Window));
+
+            // 購読は解除済みで、再び有効になってもフォーカスを奪わない
+            other.Focus();
+            start.IsEnabled = false;
+            start.IsEnabled = true;
+            Assert.Same(other, Focused(owner.Window));
+            owner.Window.Close();
+        });
+    }
+
+    [Theory]
+    [InlineData(ProgressPresentation.Overlay)]
+    [InlineData(ProgressPresentation.Modal)]
+    public async Task FocusIsNotStolen_AfterTheUserMovesIt(ProgressPresentation presentation)
+    {
+        await RunInSession(async () =>
+        {
+            var (owner, start, other) = await RunWithDisabledStartButton(presentation);
+
+            Assert.True(other.Focus());
+
+            Assert.False(PendingFocusRestore.IsPending(owner.Window));
+            start.IsEnabled = true;
+            Assert.Same(other, Focused(owner.Window));
+            owner.Window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task PendingFocusRestore_IsCanceledByAPointerPress()
+    {
+        await RunInSession(async () =>
+        {
+            var (owner, start, _) = await RunWithDisabledStartButton(ProgressPresentation.Overlay);
+
+            owner.Window.MouseDown(new Avalonia.Point(700, 500), MouseButton.Left);
+
+            Assert.False(PendingFocusRestore.IsPending(owner.Window));
+            start.IsEnabled = true;
+            Assert.NotSame(start, Focused(owner.Window));
+            owner.Window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task PendingFocusRestore_IsCanceledWhenTheTargetIsRemoved()
+    {
+        await RunInSession(async () =>
+        {
+            var (owner, start, _) = await RunWithDisabledStartButton(ProgressPresentation.Overlay);
+
+            ((Panel)start.Parent!).Children.Remove(start);
+
+            Assert.False(PendingFocusRestore.IsPending(owner.Window));
+            owner.Window.Close();
+        });
+    }
+
+    [Fact]
+    public async Task PendingFocusRestore_IsReleasedWhenTheOwnerCloses()
+    {
+        await RunInSession(async () =>
+        {
+            var (owner, _, _) = await RunWithDisabledStartButton(ProgressPresentation.Modal);
+
+            owner.Window.Close();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.False(PendingFocusRestore.IsPending(owner.Window));
+        });
+    }
+
+    [Theory]
+    [InlineData(ProgressPresentation.Overlay)]
+    [InlineData(ProgressPresentation.Modal)]
+    public async Task ConsecutiveRuns_KeepTheOriginalFocusTarget(ProgressPresentation presentation)
+    {
+        await RunInSession(async () =>
+        {
+            var service = new ProgressDialogService();
+            var (owner, start, _) = await RunWithDisabledStartButton(presentation, service: service);
+
+            await RunDisabling(owner, start, presentation, Ending.Completed, service);
+            start.IsEnabled = true;
+
+            Assert.Same(start, Focused(owner.Window));
+            Assert.False(PendingFocusRestore.IsPending(owner.Window));
             owner.Window.Close();
         });
     }

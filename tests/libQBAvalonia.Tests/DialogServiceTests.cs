@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -14,10 +15,12 @@ public class DialogServiceTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
     private static Task RunInSession(Func<Task> body)
-        => HeadlessTestSession.Instance.Value.Dispatch(body, TestContext.Current.CancellationToken);
+        // Func<Task>をそのまま渡すと内側のTaskが待たれないため、値を返す形にして完了まで待つ
+        => HeadlessTestSession.Instance.Value.Dispatch(async () => { await body(); return true; }, TestContext.Current.CancellationToken);
 
     // DialogServiceはIClassicDesktopStyleApplicationLifetimeのMainWindowをownerにする。
-    // Headlessにはlifetimeがないため、テスト中だけデスクトップ型のlifetimeを設定する
+    // Headlessにはlifetimeがないため、テスト中だけデスクトップ型のlifetimeを設定する。
+    // 公開のsetterは初期化後に使えないので、テストに限り内部フィールドを差し替えて元に戻す
     private static Task WithMainWindow(Func<Window, Task> body)
         => RunInSession(async () =>
         {
@@ -25,17 +28,26 @@ public class DialogServiceTests
             owner.Show();
             var application = Application.Current!;
             var previous = application.ApplicationLifetime;
-            application.ApplicationLifetime = new ClassicDesktopStyleApplicationLifetime { MainWindow = owner };
+            SetLifetime(application, new ClassicDesktopStyleApplicationLifetime { MainWindow = owner });
             try
             {
                 await body(owner);
             }
             finally
             {
-                application.ApplicationLifetime = previous;
+                SetLifetime(application, previous);
                 owner.Close();
             }
         });
+
+    private static void SetLifetime(Application application, IApplicationLifetime? lifetime)
+    {
+        // Avaloniaの更新でフィールドがなくなった場合は、ここで失敗して分かるようにする
+        var field = typeof(Application).GetField("_applicationLifetime", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        field.SetValue(application, lifetime);
+        Assert.Same(lifetime, application.ApplicationLifetime);
+    }
 
     private static GenericDialog ShownDialog(Window owner)
     {

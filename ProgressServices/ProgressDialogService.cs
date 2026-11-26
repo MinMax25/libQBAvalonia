@@ -36,6 +36,9 @@ public sealed class ProgressDialogService : IProgressDialogService
         Task? dialogTask = null;
         var disabled = new List<(Control Control, bool WasEnabled)>();
         var previousFocus = TopLevel.GetTopLevel(owner)?.FocusManager?.GetFocusedElement() as InputElement;
+        // 直前の進捗の復元を待っている間に続けて実行した場合は、その復元先を引き継ぐ
+        var pendingFocus = PendingFocusRestore.Take(owner);
+        if (previousFocus == null || previousFocus == owner || previousFocus is ProgressOverlayHost) previousFocus = pendingFocus ?? previousFocus;
         bool finishing = false;
         bool alive = true;
         void OwnerClosed(object? sender, EventArgs args) => cancellation.Cancel();
@@ -114,7 +117,7 @@ public sealed class ProgressDialogService : IProgressDialogService
                     if (dialog.IsVisible) dialog.Close();
                     if (dialogTask != null) await dialogTask;
                 }
-                if (owner.IsVisible) previousFocus?.Focus();
+                PendingFocusRestore.Restore(owner, previousFocus);
             }
             finally
             {
