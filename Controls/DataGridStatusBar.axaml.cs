@@ -1,8 +1,6 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Data;
-using Avalonia.Data.Converters;
 using Avalonia.VisualTree;
 using libQBAvalonia.Behaviors;
 
@@ -11,6 +9,7 @@ namespace libQBAvalonia.Controls;
 public sealed partial class DataGridStatusBar : UserControl
 {
     private IDisposable? _gridBinding;
+    private DataGridExtendBehavior? _subscribedCounts;
 
     public static readonly StyledProperty<DataGrid?> GridProperty =
         AvaloniaProperty.Register<DataGridStatusBar, DataGrid?>(nameof(Grid));
@@ -51,36 +50,20 @@ public sealed partial class DataGridStatusBar : UserControl
     public DataGridStatusBar()
     {
         InitializeComponent();
-        RowsText.Bind(TextBlock.TextProperty, new MultiBinding
-        {
-            Converter = new RowsConverter(),
-            Bindings =
-            {
-                new Binding(nameof(RowsLabel)) { Source = this },
-                new Binding("Counts.TotalCount") { Source = this },
-                new Binding("Counts.VisibleCount") { Source = this },
-                new Binding("Counts.IsFiltered") { Source = this }
-            }
-        });
-        SelectedText.Bind(TextBlock.TextProperty, new MultiBinding
-        {
-            StringFormat = "{0}: {1}",
-            Bindings =
-            {
-                new Binding(nameof(SelectedLabel)) { Source = this },
-                new Binding("Counts.SelectedCount") { Source = this, FallbackValue = 0 }
-            }
-        });
+        UpdateText();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         ConnectGrid();
+        SubscribeCounts(Counts);
+        UpdateText();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        UnsubscribeCounts();
         _gridBinding?.Dispose();
         _gridBinding = null;
         base.OnDetachedFromVisualTree(e);
@@ -89,9 +72,25 @@ public sealed partial class DataGridStatusBar : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == GridProperty && this.IsAttachedToVisualTree())
+        if (change.Property == GridProperty)
         {
-            ConnectGrid();
+            if (this.IsAttachedToVisualTree())
+            {
+                ConnectGrid();
+            }
+        }
+        else if (change.Property == CountsProperty)
+        {
+            if (this.IsAttachedToVisualTree())
+            {
+                SubscribeCounts(change.GetNewValue<DataGridExtendBehavior?>());
+            }
+
+            UpdateText();
+        }
+        else if (change.Property == RowsLabelProperty || change.Property == SelectedLabelProperty)
+        {
+            UpdateText();
         }
     }
 
@@ -103,16 +102,53 @@ public sealed partial class DataGridStatusBar : UserControl
             : Bind(CountsProperty, Grid.GetObservable(DataGridExtendBehavior.CountsOnGridProperty));
     }
 
-    private sealed class RowsConverter : IMultiValueConverter
+    private void SubscribeCounts(DataGridExtendBehavior? counts)
     {
-        public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+        if (ReferenceEquals(_subscribedCounts, counts))
         {
-            string? label = values[0] as string;
-            int total = values[1] is int totalCount ? totalCount : 0;
-            int visible = values[2] is int visibleCount ? visibleCount : 0;
-            return values[3] is true && total > 0
-                ? string.Format(culture, "{0}: {1} / {2}", label, visible, total)
-                : string.Format(culture, "{0}: {1}", label, visible);
+            return;
         }
+
+        UnsubscribeCounts();
+        if (counts != null)
+        {
+            _subscribedCounts = counts;
+            _subscribedCounts.PropertyChanged += OnCountsPropertyChanged;
+        }
+    }
+
+    private void UnsubscribeCounts()
+    {
+        if (_subscribedCounts != null)
+        {
+            _subscribedCounts.PropertyChanged -= OnCountsPropertyChanged;
+            _subscribedCounts = null;
+        }
+    }
+
+    private void OnCountsPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == DataGridExtendBehavior.TotalCountProperty
+            || e.Property == DataGridExtendBehavior.VisibleCountProperty
+            || e.Property == DataGridExtendBehavior.SelectedCountProperty
+            || e.Property == DataGridExtendBehavior.IsFilteredProperty)
+        {
+            UpdateText();
+        }
+    }
+
+    private void UpdateText()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        var counts = Counts;
+        int total = counts?.TotalCount ?? 0;
+        int visible = counts?.VisibleCount ?? 0;
+        int selected = counts?.SelectedCount ?? 0;
+        bool isFiltered = counts?.IsFiltered ?? false;
+
+        RowsText.Text = isFiltered && total > 0
+            ? string.Format(culture, "{0}: {1} / {2}", RowsLabel, visible, total)
+            : string.Format(culture, "{0}: {1}", RowsLabel, visible);
+        SelectedText.Text = string.Format(culture, "{0}: {1}", SelectedLabel, selected);
     }
 }
