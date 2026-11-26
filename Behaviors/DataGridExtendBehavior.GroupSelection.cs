@@ -20,6 +20,7 @@ public partial class DataGridExtendBehavior
     private List<object>? _pendingExpanderSelectionSnapshot;
     private ToggleButton? _pressedExpanderButton;
     private DataGridRowGroupHeader? _pressedGroupHeader;
+    private InputElement? _capturedExpanderSource;
 
     public static readonly StyledProperty<bool> PreserveSelectionOnGroupToggleProperty =
         AvaloniaProperty.Register<DataGridExtendBehavior, bool>(
@@ -98,6 +99,7 @@ public partial class DataGridExtendBehavior
         grid.AddHandler(InputElement.PointerPressedEvent, OnGroupExpanderPreviewPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: false);
         grid.AddHandler(InputElement.PointerPressedEvent, OnGroupExpanderPointerPressedBubble, RoutingStrategies.Bubble, handledEventsToo: true);
         grid.AddHandler(InputElement.PointerReleasedEvent, OnGroupExpanderPreviewPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
+        grid.AddHandler(InputElement.PointerCaptureLostEvent, OnGroupExpanderPointerCaptureLost, RoutingStrategies.Direct, handledEventsToo: true);
         grid.AddHandler(InputElement.KeyDownEvent, OnGroupExpanderPreviewKeyDown, RoutingStrategies.Tunnel, handledEventsToo: false);
     }
 
@@ -106,6 +108,7 @@ public partial class DataGridExtendBehavior
         grid.RemoveHandler(InputElement.PointerPressedEvent, OnGroupExpanderPreviewPointerPressed);
         grid.RemoveHandler(InputElement.PointerPressedEvent, OnGroupExpanderPointerPressedBubble);
         grid.RemoveHandler(InputElement.PointerReleasedEvent, OnGroupExpanderPreviewPointerReleased);
+        grid.RemoveHandler(InputElement.PointerCaptureLostEvent, OnGroupExpanderPointerCaptureLost);
         grid.RemoveHandler(InputElement.KeyDownEvent, OnGroupExpanderPreviewKeyDown);
         ResetPendingExpanderState(restoreIfDeferred: false);
         _suppressSelectionSyncDepth = 0;
@@ -143,6 +146,7 @@ public partial class DataGridExtendBehavior
         _pressedExpanderButton = toggleButton;
         _pressedGroupHeader = header;
         _isDeferredExpanderRelease = toggleButton.IsChecked != true;
+        AttachPendingCaptureLostHandlers(toggleButton, e.Source as InputElement);
         _suppressSelectionSyncDepth++;
         e.Handled = true;
     }
@@ -189,6 +193,7 @@ public partial class DataGridExtendBehavior
         var deferredSnapshot = _isDeferredExpanderRelease ? _pendingExpanderSelectionSnapshot : null;
         bool wasDeferred = _isDeferredExpanderRelease;
 
+        DetachPendingCaptureLostHandlers();
         _pressedExpanderButton = null;
         _pressedGroupHeader = null;
         _pendingExpanderSelectionSnapshot = null;
@@ -236,6 +241,41 @@ public partial class DataGridExtendBehavior
 
             throw;
         }
+    }
+
+    private void AttachPendingCaptureLostHandlers(ToggleButton toggleButton, InputElement? sourceElement)
+    {
+        DetachPendingCaptureLostHandlers();
+        toggleButton.AddHandler(InputElement.PointerCaptureLostEvent, OnGroupExpanderPointerCaptureLost, RoutingStrategies.Direct, handledEventsToo: true);
+        if (sourceElement != null && !ReferenceEquals(sourceElement, toggleButton) && !ReferenceEquals(sourceElement, AssociatedObject))
+        {
+            _capturedExpanderSource = sourceElement;
+            _capturedExpanderSource.AddHandler(InputElement.PointerCaptureLostEvent, OnGroupExpanderPointerCaptureLost, RoutingStrategies.Direct, handledEventsToo: true);
+        }
+    }
+
+    private void DetachPendingCaptureLostHandlers()
+    {
+        if (_pressedExpanderButton != null)
+        {
+            _pressedExpanderButton.RemoveHandler(InputElement.PointerCaptureLostEvent, OnGroupExpanderPointerCaptureLost);
+        }
+
+        if (_capturedExpanderSource != null)
+        {
+            _capturedExpanderSource.RemoveHandler(InputElement.PointerCaptureLostEvent, OnGroupExpanderPointerCaptureLost);
+            _capturedExpanderSource = null;
+        }
+    }
+
+    private void OnGroupExpanderPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (!_isDeferredExpanderRelease && _pressedExpanderButton == null)
+        {
+            return;
+        }
+
+        ResetPendingExpanderState(restoreIfDeferred: _isDeferredExpanderRelease);
     }
 
     private void OnGroupExpanderPreviewKeyDown(object? sender, KeyEventArgs e)
@@ -329,6 +369,7 @@ public partial class DataGridExtendBehavior
     {
         var grid = AssociatedObject;
         var deferredSnapshot = _isDeferredExpanderRelease ? _pendingExpanderSelectionSnapshot : null;
+        DetachPendingCaptureLostHandlers();
         _pressedExpanderButton = null;
         _pressedGroupHeader = null;
         _pendingExpanderSelectionSnapshot = null;

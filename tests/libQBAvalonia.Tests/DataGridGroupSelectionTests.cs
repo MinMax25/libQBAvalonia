@@ -390,6 +390,70 @@ public sealed class DataGridGroupSelectionTests
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task CollapsedExpanderPointerCaptureLostRestoresSelectionAndClearsSuppression()
+    {
+        await HeadlessTestSession.Instance.Value.Dispatch(() =>
+        {
+            var items = CreateItems();
+            var view = CreateGroupedView(items);
+            var selectedRows = new ObservableCollection<RowItem>();
+            var selectionCmd = new RecordingCommand();
+            var behavior = new DataGridExtendBehavior
+            {
+                SelectedRows = selectedRows,
+                SelectionChangedCommand = selectionCmd
+            };
+            var grid = CreateGrid(view, DataGridSelectionMode.Extended, behavior);
+            var bar = new DataGridStatusBar { Grid = grid };
+            var window = Show(grid, bar);
+
+            try
+            {
+                grid.SelectedItems.Clear();
+                window.UpdateLayout();
+
+                // 1. 複数選択後、Group A を折りたたむ
+                ClickRow(window, grid, items[0]);
+                ClickRow(window, grid, items[4], RawInputModifiers.Control);
+                ClickExpander(window, grid, "Group A");
+                Assert.Equal(false, GetExpander(grid, "Group A").IsChecked);
+                AssertSelection(grid, behavior, bar, selectedRows, items[0], items[4]);
+
+                // 2. 折りたたまれた Group A の Expander を押下し、MouseUp なしで PointerCaptureLost を発生させる
+                int cmdCountBefore = selectionCmd.Parameters.Count;
+                var expanderA = GetExpander(grid, "Group A");
+                var pt = expanderA.TranslatePoint(new Point(expanderA.Bounds.Width / 2, expanderA.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(pt, MouseButton.Left);
+                window.UpdateLayout();
+
+                var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+                expanderA.RaiseEvent(new PointerCaptureLostEventArgs(expanderA, pointer));
+                window.UpdateLayout();
+
+                // 次回 PointerPressed を待たずに即座に選択状態が復帰し、不要なコマンド発火もないこと
+                Assert.Equal(false, GetExpander(grid, "Group A").IsChecked);
+                AssertSelection(grid, behavior, bar, selectedRows, items[0], items[4]);
+                Assert.Equal(cmdCountBefore, selectionCmd.Parameters.Count);
+
+                // 3. 抑止フラグが解除されており、直後の選択変更が即座に ViewModel・件数へ同期されること
+                grid.SelectedItems.Add(items[8]);
+                window.UpdateLayout();
+                AssertSelection(grid, behavior, bar, selectedRows, items[0], items[4], items[8]);
+                Assert.Equal(cmdCountBefore + 1, selectionCmd.Parameters.Count);
+
+                // 4. その後の通常の Expander クリックも正常に機能すること
+                ClickExpander(window, grid, "Group A");
+                Assert.Equal(true, GetExpander(grid, "Group A").IsChecked);
+                AssertSelection(grid, behavior, bar, selectedRows, items[0], items[4], items[8]);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
     private static ObservableCollection<RowItem> CreateItems()
     {
         var items = new ObservableCollection<RowItem>();
