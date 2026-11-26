@@ -254,11 +254,34 @@ public class TomlSettingStoreTests : IDisposable
         store.Save(new TestSettings { ThemeColor = "Red" });
         var before = File.ReadAllBytes(SettingPath);
 
-        using (new FileStream(SettingPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        void AssertSaveFails()
         {
             var ex = Assert.Throws<SettingSaveException>(() => store.Save(new TestSettings { ThemeColor = "Blue" }));
 
             Assert.Equal(SettingPath, ex.FilePath);
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            // Windowsでは、開いているファイルは置き換えられないため保存が失敗する
+            using (new FileStream(SettingPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                AssertSaveFails();
+            }
+        }
+        else
+        {
+            // Unix系では開いているファイルも置き換えられるため、保存先フォルダの書込み権限を外して失敗させる
+            var originalMode = File.GetUnixFileMode(_directory);
+            try
+            {
+                File.SetUnixFileMode(_directory, originalMode & ~(UnixFileMode.UserWrite | UnixFileMode.GroupWrite | UnixFileMode.OtherWrite));
+                AssertSaveFails();
+            }
+            finally
+            {
+                File.SetUnixFileMode(_directory, originalMode);
+            }
         }
 
         Assert.Equal(before, File.ReadAllBytes(SettingPath));
