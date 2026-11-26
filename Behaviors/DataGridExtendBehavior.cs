@@ -105,12 +105,14 @@ public partial class DataGridExtendBehavior : Behavior<DataGrid>
             ClearSelectedRows();
         }
         AttachCounts(AssociatedObject);
+        AttachGroupSelection(AssociatedObject);
     }
 
     protected override void OnDetaching()
     {
         if (AssociatedObject != null)
         {
+            DetachGroupSelection(AssociatedObject);
             DetachCounts(AssociatedObject);
             AssociatedObject.SelectionChanged -= OnSelectionChanged;
             AssociatedObject.BeginningEdit -= OnBeginningEdit;
@@ -192,7 +194,7 @@ public partial class DataGridExtendBehavior : Behavior<DataGrid>
 
     private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (AssociatedObject == null)
+        if (AssociatedObject == null || IsSuppressingSelectionSync)
         {
             return;
         }
@@ -204,23 +206,35 @@ public partial class DataGridExtendBehavior : Behavior<DataGrid>
             return;
         }
 
+        SyncSelectionToTargets(AssociatedObject);
+    }
+
+    private void SyncSelectionToTargets(DataGrid grid)
+    {
+        UpdateSelectedCount(grid);
+
+        if (CountsOnly)
+        {
+            return;
+        }
+
         var selectedRows = SelectedRows;
-        if (selectedRows is { IsReadOnly: false, IsFixedSize: false } && !ReferenceEquals(selectedRows, AssociatedObject.SelectedItems))
+        if (selectedRows is { IsReadOnly: false, IsFixedSize: false } && !ReferenceEquals(selectedRows, grid.SelectedItems))
         {
             selectedRows.Clear();
-            if (AssociatedObject.SelectedItems != null)
+            if (grid.SelectedItems != null)
             {
-                foreach (var item in AssociatedObject.SelectedItems)
+                foreach (var item in grid.SelectedItems)
                 {
                     selectedRows.Add(item);
                 }
             }
         }
 
-        int count = AssociatedObject.SelectedItems?.Count ?? (AssociatedObject.SelectedItem != null ? 1 : 0);
+        int count = grid.SelectedItems?.Count ?? (grid.SelectedItem != null ? 1 : 0);
         if (count == 1)
         {
-            SetCurrentValue(SelectedRowProperty, AssociatedObject.SelectedItems is { Count: 1 } list ? list[0] : AssociatedObject.SelectedItem);
+            SetCurrentValue(SelectedRowProperty, grid.SelectedItems is { Count: 1 } list ? list[0] : grid.SelectedItem);
         }
         else
         {

@@ -1,7 +1,7 @@
 # libQBAvalonia 主要公開型リファレンス
 
-更新者：Codex
-最終更新日時：2026-11-26 15:00
+更新者：Antigravity
+最終更新日時：2026-11-26 20:37
 
 現行`libQBAvalonia`ソースの主要な公開型・利用上の契約を、モジュール別に示します。完全なAPI一覧ではありません。使い方は[概要](Overview.md)、設計上の関係は[アーキテクチャ](Architecture.md)を参照してください。
 
@@ -136,10 +136,10 @@
 | --- | --- |
 | `libQBAvalonia.Controls.ComboBoxHelper` | 添付プロパティで標準ComboBoxにクリアを追加 |
 | `libQBAvalonia.Controls.FlyoutColorPicker` | 色のTwoWay BindingとFlyoutの開閉イベント |
-| `libQBAvalonia.Behaviors.DataGridExtendBehavior` | 行数・選択数・フィルター状態の通知、選択連携、編集確定、Delete、ソート解除 |
+| `libQBAvalonia.Behaviors.DataGridExtendBehavior` | 行数・選択数・フィルター状態の通知、選択連携、グループ開閉時の選択維持（`PreserveSelectionOnGroupToggle` 既定 `True`、`SetAllRowGroupsExpanded`）、編集確定、Delete、ソート解除 |
 | `libQBAvalonia.Controls.DataGridStatusBar` | DataGrid下部の行数・選択数表示とラベルのローカライズ |
 
-公開プロパティとAXAML使用例は[共通UI拡張](Controls.md)を参照してください。
+`DataGridExtendBehavior` のグループ開閉時選択維持は `Extended` モードで折りたたまれたグループ内の選択行も維持します。`Single` モードでの選択行を含むグループの折りたたみ維持には非対応であり、Expander クリック時に一時的な選択ハイライトのちらつきが発生する場合があります。`PreserveSelectionOnGroupToggle="False"` で Avalonia 標準挙動に戻せ、`CountsOnly="True"` 時は選択管理に介入しません。公開プロパティとAXAML使用例は[共通UI拡張](Controls.md)を参照してください。
 
 ## Behavior・Converter・Enum
 

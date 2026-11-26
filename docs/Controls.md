@@ -1,7 +1,7 @@
 # libQBAvalonia 共通UI拡張
 
-更新者：Codex
-最終更新日時：2026-11-26 15:00
+更新者：Antigravity
+最終更新日時：2026-11-26 20:37
 
 Avalonia 12.2.0のFluentThemeで使う例です。必要なStyleIncludeだけをアプリの `Application.Styles` に追加してください。
 
@@ -108,7 +108,18 @@ Styleを一度読み込むと、`IsClearEnabled=True` の非編集ComboBoxに専
 
 ### グループ化されたDataGrid
 
-通常例と同じBehaviorとStatusBarを使い、グループ化したビューを `ItemsSource` に渡します。例として `view.GroupDescriptions.Add(new DataGridPathGroupDescription("Category"))` によってカテゴリ別にグループ化できます。元コレクションとビューのデータ行を読み、グループ見出しとUI上の入力用プレースホルダーは数えません。スクロールと個別／一括の展開・折り畳みで行数とフィルター状態は変わりません。`SelectedCount` は展開状態から推定せず、DataGridの既存の選択保持・解除に追従します。
+通常例と同じBehaviorとStatusBarを使い、グループ化したビューを `ItemsSource` に渡します。例として `view.GroupDescriptions.Add(new DataGridPathGroupDescription("Category"))` によってカテゴリ別にグループ化できます。元コレクションとビューのデータ行を読み、グループ見出しとUI上の入力用プレースホルダーは数えません。スクロールと個別／一括の展開・折り畳みで行数とフィルター状態は変わりません。
+
+`DataGridExtendBehavior` のグループ開閉時選択維持機能（`PreserveSelectionOnGroupToggle`）の仕様と制約は次のとおりです。
+
+- `PreserveSelectionOnGroupToggle` の既定値は `True` です。グループヘッダーの Expander ボタン（`PART_ExpanderButton`）操作時に既存の行選択状態を維持します。
+- 一括展開・一括折り畳みで選択状態を維持する場合は、`DataGridExtendBehavior.SetAllRowGroupsExpanded(grid, isExpanded)`（または Behavior の `SetAllRowGroupsExpanded(isExpanded)`）を使用します。
+- `SelectionMode="Extended"` では、操作対象とは無関係なグループの開閉だけでなく、折りたたまれたグループ内の選択行も維持されます（再展開時も選択状態が復元され、`SelectedCount` および選択依存コマンドの対象に含まれます）。
+- `SelectionMode="Single"` では、無関係なグループの開閉時は選択を維持しますが、選択行を含むグループを折りたたんだ状態での選択維持には対応しません（Avalonia DataGrid 本体の現行挙動による制約）。
+- Expander クリック時に、内部的な退避・復元の過程で一時的な選択ハイライトのちらつきが発生する場合があります（操作完了後の選択状態および ViewModel・コマンド・StatusBar の内部状態には影響しません）。
+- `PreserveSelectionOnGroupToggle="False"` を指定すると、Avalonia 標準の選択解除挙動に戻せます。
+- `CountsOnly="True"` の場合は、選択管理（グループ開閉時の選択維持を含む）に介入しません。
+- `SelectedCount` は折りたたまれたグループ内の選択行も含め、DataGrid の `SelectedItems` に追従します。
 
 ## FlyoutColorPicker
 
