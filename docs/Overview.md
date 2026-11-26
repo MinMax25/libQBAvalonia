@@ -13,7 +13,7 @@ libQBAvaloniaはQBシリーズのAvaloniaアプリケーションで再利用す
 | UI | Avalonia 12.2.0 |
 | 対象環境 | デスクトップ向け（`IClassicDesktopStyleApplicationLifetime` を使うAvaloniaデスクトップアプリ）。モバイル・ブラウザ、AOT・トリミングは対象外 |
 | Nullable参照型 | 有効 |
-| 主な依存 | Avalonia 12.2.0、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
+| 主な依存 | Avalonia 12.2.0、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.0、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
 | ライセンス | MIT（[LICENSE.txt](../LICENSE.txt)） |
 
 上記は`libQBAvalonia.csproj`に記載された構成です。利用アプリの依存パッケージや対応環境は、ライブラリの構成とは別に確認してください。
