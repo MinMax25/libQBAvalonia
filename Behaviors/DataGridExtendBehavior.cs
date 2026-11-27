@@ -105,14 +105,12 @@ public partial class DataGridExtendBehavior : Behavior<DataGrid>
             ClearSelectedRows();
         }
         AttachCounts(AssociatedObject);
-        AttachGroupSelection(AssociatedObject);
     }
 
     protected override void OnDetaching()
     {
         if (AssociatedObject != null)
         {
-            DetachGroupSelection(AssociatedObject);
             DetachCounts(AssociatedObject);
             AssociatedObject.SelectionChanged -= OnSelectionChanged;
             AssociatedObject.BeginningEdit -= OnBeginningEdit;
@@ -194,7 +192,7 @@ public partial class DataGridExtendBehavior : Behavior<DataGrid>
 
     private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (AssociatedObject == null || IsSuppressingSelectionSync)
+        if (AssociatedObject == null)
         {
             return;
         }
