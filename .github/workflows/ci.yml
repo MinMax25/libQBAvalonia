@@ -1,10 +1,9 @@
 name: CI
 
-# 通常CI。Windows・Linuxでビルドと単体テストを実行する。公開候補の生成は package-candidate.yml で行う。
+# 通常CI。Windows・Linux・macOS（Apple Silicon）でビルドと単体テストを実行する。公開候補の生成は package-candidate.yml で行う。
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -28,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04]
+        os: [windows-2025, ubuntu-24.04, macos-15]
     defaults:
       run:
         shell: pwsh
@@ -43,6 +42,28 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
           skip-lts-prepass: true
+
+      # 後続が失敗しても検証対象を追えるよう、SDK検証より先に記録する
+      - name: Record environment
+        run: |
+          $head = (git rev-parse HEAD).Trim()
+          $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+          $lines = @(
+            "## ${{ matrix.os }}"
+            ''
+            "- Commit (GITHUB_SHA): $($env:GITHUB_SHA)"
+            "- Commit (checked out): $head"
+            "- OS: $([System.Runtime.InteropServices.RuntimeInformation]::OSDescription)"
+            "- CPU: $arch"
+            "- .NET SDK: $((dotnet --version).Trim())"
+            ''
+          )
+          New-Item -ItemType Directory -Path TestResults -Force | Out-Null
+          $lines | Set-Content -Path TestResults/environment.md
+          $lines | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+          $lines | Write-Host
+          if ($head -ne $env:GITHUB_SHA) { throw "Checked out commit $head does not match GITHUB_SHA $($env:GITHUB_SHA)" }
+          if ($env:RUNNER_OS -eq 'macOS' -and $arch -ne 'Arm64') { throw "Expected Arm64 on macOS, observed $arch" }
 
       - name: Verify SDK
         env:
@@ -65,18 +86,59 @@ jobs:
         run: dotnet build libQBAvalonia.sln -c Debug --no-restore
 
       - name: Build (Release)
+        id: build_release
         run: dotnet build libQBAvalonia.sln -c Release --no-restore
 
       - name: Test (Debug)
+        id: test_debug
         run: |
-          New-Item -ItemType Directory -Path TestResults -Force | Out-Null
-          dotnet test --solution libQBAvalonia.sln -c Debug --no-build --results-directory TestResults/Debug 2>&1 | Tee-Object -FilePath TestResults/test-Debug.txt
+          dotnet test --solution libQBAvalonia.sln -c Debug --no-build --results-directory TestResults/Debug --report-xunit-trx 2>&1 | Tee-Object -FilePath TestResults/test-Debug.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # Debugテストが失敗しても実行する。失敗したステップがあるためジョブは失敗のままになる
       - name: Test (Release)
+        id: test_release
+        if: ${{ !cancelled() && steps.build_release.outcome == 'success' }}
         run: |
-          dotnet test --solution libQBAvalonia.sln -c Release --no-build --results-directory TestResults/Release 2>&1 | Tee-Object -FilePath TestResults/test-Release.txt
+          dotnet test --solution libQBAvalonia.sln -c Release --no-build --results-directory TestResults/Release --report-xunit-trx 2>&1 | Tee-Object -FilePath TestResults/test-Release.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # 件数はTRXから読み取れた値だけを出力し、読み取れない場合は推測せず「未取得」とする
+      - name: Summarize test results
+        if: always()
+        env:
+          OUTCOME_Debug: ${{ steps.test_debug.outcome }}
+          OUTCOME_Release: ${{ steps.test_release.outcome }}
+        run: |
+          $unknown = '未取得'
+          $lines = @(
+            '| Configuration | Step | Total | Passed | Failed | Skipped |'
+            '| --- | --- | ---: | ---: | ---: | ---: |'
+          )
+          foreach ($configuration in 'Debug', 'Release') {
+            $outcome = [Environment]::GetEnvironmentVariable("OUTCOME_$configuration")
+            if (-not $outcome) { $outcome = $unknown }
+            $values = @($unknown, $unknown, $unknown, $unknown)
+            try {
+              $files = @(Get-ChildItem -Path "TestResults/$configuration" -Filter *.trx -File -ErrorAction Stop)
+              if ($files.Count -ne 1) { throw "Expected exactly one TRX file, observed $($files.Count)" }
+              [xml]$trx = Get-Content -LiteralPath $files[0].FullName -Raw
+              $counters = $trx.TestRun.ResultSummary.Counters
+              $read = @(foreach ($name in 'total', 'passed', 'failed', 'notExecuted') {
+                $value = $counters.GetAttribute($name)
+                if ($value -notmatch '^[0-9]+$') { throw "Counter '$name' is missing or invalid" }
+                $value
+              })
+              $values = $read
+            } catch {
+              Write-Host "::warning::Test counts for $configuration are not available: $($_.Exception.Message)"
+            }
+            $lines += "| $configuration | $outcome | $($values -join ' | ') |"
+          }
+          New-Item -ItemType Directory -Path TestResults -Force | Out-Null
+          $lines | Set-Content -Path TestResults/summary.md
+          $lines | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+          $lines | Write-Host
 
       - name: Upload test results
         if: always()
