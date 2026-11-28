@@ -126,6 +126,7 @@ store.Save(settings);
 | [docs/ClassReference.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/ClassReference.md) | 主要な公開型・APIのリファレンスと、各サービスの契約 |
 | [docs/Localization.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Localization.md) | `LocalizationManager`、キー解決、動的言語切り替え、外部言語パックの検証規則、RESXの形式 |
 | [docs/Settings.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Settings.md) | `ISettingStore<T>` / `TomlSettingStore<T>`、読み込み結果の分類、バックアップ、保存、例外 |
+| [docs/TestingGuide.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/TestingGuide.md) | テスト責務の分離、3 OS CI 検証実績と保証範囲、利用側アプリの Headless テスト指針 |
 | [ProgressServices/README.md](https://github.com/MinMax25/libQBAvalonia/blob/main/ProgressServices/README.md) | Overlay／Modal Progressの使用方法 |
 
 ## サポート範囲と既知の制約
@@ -133,7 +134,8 @@ store.Save(settings);
 - デスクトップ向けです。モバイルとブラウザは対象外です。AOT・トリミングには対応していません。
 - `LocalizationManager` と `DialogTextProvider` は、アプリ起動時に設定し、以後は変更しない前提です。スレッド安全ではありません。
 - `DialogService` は、MainWindowがない場合に例外を投げず、キャンセル相当の値を返します。`WindowService` と `ProgressDialogService` は、ownerが得られない場合に例外を投げます。契約の詳細は [ClassReference](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/ClassReference.md) を参照してください。
-- 動作確認の状況：単体テスト（Avalonia Headless、画面表示なし）をWindowsで実行しています。CI（GitHub Actions）では、WindowsとLinuxで単体テストを実行します。実画面での動作確認の範囲は、リリースノートに記載します。**LinuxおよびmacOSのデスクトップでの動作は確認していません**。単体テストの実行結果は、実画面での動作確認を意味しません。
+- 動作確認の状況：CI（GitHub Actions、CI #8 / コミット `223e75f`）では、Windows x64（`windows-2025`）・Linux x64（`ubuntu-24.04`）・macOS ARM64（`macos-15`）のデスクトップ 3 OS で Debug/Release のビルドと単体・Headless テスト（画面表示なし）を実行し、各構成 181/181 PASS（スキップ 0、警告 0）を確認しています。実画面での動作確認の範囲は、リリースノートに記載します。**LinuxおよびmacOSの実画面デスクトップでの動作は確認していません**。CIや単体・Headlessテストの成功は、実画面での動作確認や全環境での動作保証を意味しません。
+- テスト責務の境界：ライブラリ自身のテスト（181 件）は各サービス・コントロール・ローカライズ・設定ストア等の契約を検証します。利用側アプリの起動処理、DI 構成、XAML・リソース解決、実データ連携、および実機 GUI の確認は利用側アプリの責務です。詳細は [TestingGuide](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/TestingGuide.md) を参照してください。
 
 ## ソースからのビルド・テスト
 

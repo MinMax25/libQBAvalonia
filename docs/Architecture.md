@@ -1,7 +1,7 @@
 # libQBAvalonia アーキテクチャ
 
-更新者：Codex
-最終更新日時：2026-11-26 13:55
+更新者：Antigravity
+最終更新日時：2026-11-28 12:46
 
 ## 全体構成
 
@@ -78,9 +78,16 @@ ComboBoxHelperはFluentの非編集ComboBoxへクリア操作を追加します�
 
 `TomlSettingStore<T>`は指定されたパスを読み書きし、破損内容とI/O失敗を区別します。バックアップ失敗や保存失敗は例外で通知します。起動継続の判断と画面通知は利用側の責務です。[Settings](Settings.md)を参照してください。
 
+## テスト境界とライブラリ設計
+
+`libQBAvalonia` 本体には、テスト用 Fake 実装や `Avalonia.Headless` への依存を含めません。本番配布パッケージの依存を最小限に保ち、テスト基盤の選定を利用側へ委ねるためです。
+
+`IDialogService`、`IWindowService`、`IProgressDialogService`、`ISettingStore<T>`、`IUndoManager` などの主要サービスはインターフェースで抽象化しており、利用側アプリのテストプロジェクトから DI 経由で Fake 実装へ差し替えられます。テスト 4 層モデルにおける責務分離、3 OS CI 検証実績と保証範囲、および利用側アプリでの Headless テスト実装指針は[テストガイド](TestingGuide.md)を参照してください。
+
 ## 関連文書
 
 - [概要](Overview.md)
 - [公開型リファレンス](ClassReference.md)
 - [Localization](Localization.md)
 - [Settings](Settings.md)
+- [テストガイド](TestingGuide.md)

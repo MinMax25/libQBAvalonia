@@ -43,6 +43,19 @@ libQBAvaloniaはQBシリーズのAvaloniaアプリケーションで再利用す
 - 設定モデルと保存先、設定エラー時の起動継続・中止の判断
 - 共通ダイアログに与えるアプリ固有の文言
 
+## テスト責務の分離と検証実績
+
+テストは 4 層モデルで責務を分離します。
+
+| 層 | `libQBAvalonia` の責務 | 利用側アプリの責務 |
+|---|---|---|
+| 第 1 層（単体・統合） | ライブラリ提供サービス・設定ストア・ローカライズ・UndoRedo 等の契約検証 | アプリ固有モデル、DI 構成、実データ連携、I/O・出力境界の検証 |
+| 第 2 層（Headless UI） | ライブラリ提供コントロール・Behavior・ダイアログサービスの単体 Headless 検証 | アプリの `App` 起動、XAML・リソース解決、画面遷移、Binding エラー 0 件の統合検証 |
+| 第 3 層（実機 GUI スモーク） | 対象外（利用側アプリ経由で確認） | 各対象 OS 実機での起動、OS 標準ダイアログ、表示・入力・再起動永続化の確認 |
+| 第 4 層（外部連携） | 対象外 | 製品固有の外部アプリ・機器・サービスとの連携確認 |
+
+`libQBAvalonia` の 3 OS CI（CI #8 / コミット `223e75f`）では、Windows x64・Linux x64・macOS ARM64 の Debug/Release で各 181/181 PASS（スキップ 0、警告 0）を確認しています。これは第 1・2 層の検証実績であり、Linux・macOS の実画面 GUI や未検証環境での動作を保証しません。利用側アプリでの Headless テスト実装指針と保証範囲の詳細は、[テストガイド](TestingGuide.md)を参照してください。
+
 ## 導入・ビルド
 
 NuGetパッケージ`libQBAvalonia`として利用します。導入方法とソースからのビルド・テスト手順は、[README](../README.md)を参照してください。
@@ -54,4 +67,5 @@ NuGetパッケージ`libQBAvalonia`として利用します。導入方法とソ
 - [公開型リファレンス](ClassReference.md)：主要な公開型・API
 - [Localization](Localization.md)：言語パックとキー解決
 - [Settings](Settings.md)：設定ストアの読み書きと異常処理
+- [テストガイド](TestingGuide.md)：テスト責務の分離、3 OS CI 検証実績と保証範囲、利用側アプリの Headless テスト指針
 - [ProgressServicesガイド](../ProgressServices/README.md)：進捗表示の使用例
