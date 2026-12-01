@@ -12,6 +12,8 @@ public class GenericDialogOptions
     public string OkButtonText { get; set; } = DialogTextProvider.OkButtonText();
     public string CancelButtonText { get; set; } = DialogTextProvider.CancelButtonText();
     public bool ShowCancelButton { get; set; } = false;
+    // 本文の下に一覧表示するパス。空なら本文だけを表示する
+    public IReadOnlyList<DialogPathItem> PathItems { get; set; } = [];
 
     public static GenericDialogOptions Create(DialogType type, string message, string? title = null)
     {

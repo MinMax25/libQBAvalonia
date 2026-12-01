@@ -145,6 +145,7 @@ public sealed class DialogService
             OkButtonText = options.OkButtonText,
             CancelButtonText = options.CancelButtonText,
             ShowCancel = options.ShowCancelButton,
+            PathItems = options.PathItems,
             CloseResult = closeResult
         };
     }

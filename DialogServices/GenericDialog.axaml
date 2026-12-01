@@ -37,7 +37,22 @@
         </Grid>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="320" Margin="0 0 0 20">
-            <TextBlock FontSize="14" Text="{Binding Message}" TextWrapping="Wrap" />
+            <StackPanel>
+                <TextBlock FontSize="14" Text="{Binding Message}" TextWrapping="Wrap" />
+                <ItemsControl x:Name="PathList" ItemsSource="{Binding PathItems}" IsVisible="{Binding HasPathItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DialogPathItem">
+                            <StackPanel Margin="0 10 0 0" Spacing="2">
+                                <TextBlock FontSize="12" Opacity="0.75" Text="{Binding Label}" TextWrapping="Wrap" />
+                                <!-- 背景を指定し、文字のない余白でもツールチップを表示する -->
+                                <TextBlock Classes="qb-dialog-path" FontSize="14" Background="Transparent"
+                                           Text="{Binding Path}" TextWrapping="NoWrap"
+                                           TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding Path}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </ScrollViewer>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" IsVisible="{Binding !IsThreeChoice}">

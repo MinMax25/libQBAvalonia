@@ -24,6 +24,11 @@ public partial class GenericDialogViewModel
     [ObservableProperty] private bool firstButtonIsDefault = true;
     [ObservableProperty] private bool secondButtonIsDefault;
     [ObservableProperty] private bool thirdButtonIsDefault;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPathItems))]
+    private IReadOnlyList<DialogPathItem> pathItems = [];
+
+    public bool HasPathItems => PathItems.Count > 0;
 
     public TaskCompletionSource<bool?> CompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 

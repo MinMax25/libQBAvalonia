@@ -30,6 +30,7 @@ public enum libQBAvalonia.Controls.ComboBoxClearTarget
 public sealed class libQBAvalonia.Controls.ComboBoxHelper
 public sealed class libQBAvalonia.Controls.DataGridStatusBar
 public sealed class libQBAvalonia.Controls.FlyoutColorPicker
+public sealed class libQBAvalonia.DialogServices.DialogPathItem
 public sealed class libQBAvalonia.DialogServices.DialogService
 public static class libQBAvalonia.DialogServices.DialogTextProvider
 public enum libQBAvalonia.DialogServices.DialogType

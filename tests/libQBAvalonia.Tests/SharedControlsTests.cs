@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -14,6 +15,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using libQBAvalonia.Behaviors;
 using libQBAvalonia.Controls;
+using libQBAvalonia.DialogServices;
+using libQBAvalonia.Localization;
 using Xunit;
 
 namespace libQBAvalonia.Tests;
@@ -323,6 +326,67 @@ public sealed class SharedControlsTests
                 Assert.NotNull(standard.InnerRightContent);
                 Assert.Equal("Standard", standard.Text);
                 Assert.Equal("Unchanged", other.Text);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ClearTextButtonUsesTheProvidedTextAndFollowsLanguageChanges()
+    {
+        await HeadlessTestSession.Instance.Value.Dispatch(() =>
+        {
+            var original = DialogTextProvider.ClearButtonTooltip;
+            var text = "消去";
+            DialogTextProvider.ClearButtonTooltip = () => text;
+            var box = new TextBox { Text = "Filter" };
+            box.Classes.Add("qb-clear-text");
+            var window = Show(box);
+            try
+            {
+                var button = FindClearTextButton(box);
+                Assert.Equal("消去", AutomationProperties.GetName(button));
+                Assert.Equal("消去", ToolTip.GetTip(button));
+
+                text = "Löschen";
+                LocalizationManager.Instance.SetCulture(CultureInfo.CurrentUICulture.Name);
+                window.UpdateLayout();
+                Assert.Equal("Löschen", AutomationProperties.GetName(button));
+                Assert.Equal("Löschen", ToolTip.GetTip(button));
+            }
+            finally
+            {
+                DialogTextProvider.ClearButtonTooltip = original;
+                LocalizationManager.Instance.SetCulture(CultureInfo.CurrentUICulture.Name);
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ColorPickerNameCanBeReplacedByTheApplication()
+    {
+        await HeadlessTestSession.Instance.Value.Dispatch(() =>
+        {
+            var picker = new FlyoutColorPicker { Width = 140, Height = 32 };
+            var window = Show(picker);
+            try
+            {
+                var trigger = Assert.Single(picker.GetVisualDescendants().OfType<DropDownButton>());
+                Assert.Equal("Color", AutomationProperties.GetName(trigger));
+
+                AutomationProperties.SetName(picker, "色");
+                Assert.Equal("色", AutomationProperties.GetName(picker));
+                Assert.Equal("色", AutomationProperties.GetName(trigger));
+
+                var model = new SelectionModel { Value = "Part color" };
+                picker.Bind(AutomationProperties.NameProperty, new Binding(nameof(SelectionModel.Value)) { Source = model });
+                Assert.Equal("Part color", AutomationProperties.GetName(trigger));
+                model.Value = "パートの色";
+                Assert.Equal("パートの色", AutomationProperties.GetName(trigger));
             }
             finally
             {

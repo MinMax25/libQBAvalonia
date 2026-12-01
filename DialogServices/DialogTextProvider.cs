@@ -10,5 +10,5 @@ public static class DialogTextProvider
     public static Func<string> WarningTitle { get; set; } = () => "Warning";
     public static Func<string> ErrorTitle { get; set; } = () => "Error";
     public static Func<string> ConfirmTitle { get; set; } = () => "Confirm";
-    public static Func<string> ClearButtonTooltip { get; set; } = () => "Clear";
+    public static Func<string> ClearButtonTooltip { get; set; } = () => "Clear text";
 }

@@ -4,7 +4,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using libQBAvalonia.DialogServices;
 using Xunit;
 
@@ -57,6 +59,73 @@ public class DialogServiceTests
 
     private static void PressEscape(Window dialog)
         => dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
+    #region パス一覧
+
+    private const string LongWindowsPath =
+        @"C:\Users\sample\AppData\Roaming\SampleApplication\very-long-folder-name\another-very-long-folder-name\Setting.toml";
+
+    private const string LongUnixPath =
+        "/home/sample/.config/SampleApplication/very-long-folder-name/another-very-long-folder-name/Setting.toml";
+
+    [Fact]
+    public async Task WithoutPathItems_ThePathListIsHidden()
+    {
+        await WithMainWindow(async owner =>
+        {
+            var task = new DialogService().ShowErrorAsync("m");
+            var dialog = ShownDialog(owner);
+
+            Assert.False(dialog.FindControl<ItemsControl>("PathList")!.IsVisible);
+            Assert.Empty(PathBlocks(dialog));
+
+            PressEscape(dialog);
+            await task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PathItems_AreListedSeparatelyWithTrimmingAndTheFullPathAsToolTip(bool threeButtons)
+    {
+        await WithMainWindow(async owner =>
+        {
+            DialogPathItem[] items = [new("Settings", LongWindowsPath), new("Backup", LongUnixPath)];
+            var service = new DialogService();
+            Task task = threeButtons
+                ? service.ShowThreeButtonDialogAsync(new ThreeButtonDialogOptions { Message = "m", PathItems = items })
+                : service.ShowGenericDialogAsync(new GenericDialogOptions { Message = "m", PathItems = items });
+            var dialog = ShownDialog(owner);
+            dialog.UpdateLayout();
+
+            Assert.True(dialog.FindControl<ItemsControl>("PathList")!.IsVisible);
+            var texts = dialog.GetVisualDescendants().OfType<TextBlock>().Select(block => block.Text).ToList();
+            Assert.Contains("m", texts);
+            Assert.Contains("Settings", texts);
+            Assert.Contains("Backup", texts);
+
+            var blocks = PathBlocks(dialog);
+            Assert.Equal([LongWindowsPath, LongUnixPath], blocks.Select(block => block.Text));
+            foreach (var block in blocks)
+            {
+                Assert.Equal(TextWrapping.NoWrap, block.TextWrapping);
+                Assert.Same(TextTrimming.PathSegmentEllipsis, block.TextTrimming);
+                Assert.Equal(block.Text, ToolTip.GetTip(block));
+                Assert.True(Assert.Single(block.TextLayout.TextLines).HasCollapsed);
+                // パスが長くてもダイアログの内容幅は変わらない
+                Assert.True(block.Bounds.Width <= 440);
+            }
+
+            PressEscape(dialog);
+            await task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        });
+    }
+
+    private static List<TextBlock> PathBlocks(Window dialog)
+        => dialog.GetVisualDescendants().OfType<TextBlock>().Where(block => block.Classes.Contains("qb-dialog-path")).ToList();
+
+    #endregion
 
     #region MainWindowがない場合（表示不能）
 

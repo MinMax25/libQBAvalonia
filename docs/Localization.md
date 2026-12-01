@@ -43,6 +43,18 @@
 - カルチャコードが不正な場合は、現在のUIカルチャにフォールバックします。
 - `SetCulture` はスレッドのカルチャやアプリ側のResourcesクラスのカルチャを変更しません。それらはアプリ側の責務です。
 
+## ライブラリが表示する固定文言
+
+ライブラリは翻訳リソースを持たず、英語の既定値と、アプリが置き換える手段を提供します。
+
+| 対象 | 置き換える手段 |
+|---|---|
+| 共通ダイアログのボタンと既定タイトル、TextBoxのクリアボタン | `DialogTextProvider` |
+| `FlyoutColorPicker` のアクセシビリティ名 | `AutomationProperties.Name` |
+| `DataGridStatusBar` の見出し | `RowsLabel`、`SelectedLabel` |
+| ComboBoxのクリアボタン | `ComboBoxHelper.ClearButtonText` |
+| 進捗表示のタイトルと取消ボタン | `ProgressOptions` の `Title`、`CancelButtonText` |
+
 ## 外部言語パック
 
 `Initialize(languagesFolderPath)` が、指定フォルダ直下のサブフォルダを走査してパックを検証・登録します。フォルダ名がカルチャコードになります。フォルダは名前順に処理します。

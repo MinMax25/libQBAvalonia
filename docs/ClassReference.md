@@ -1,7 +1,7 @@
 # libQBAvalonia 主要公開型リファレンス
 
-更新者：Antigravity
-最終更新日時：2026-11-27 10:56
+更新者：ClaudeC
+最終更新日時：2026-12-01 10:36
 
 現行`libQBAvalonia`ソースの主要な公開型・利用上の契約を、モジュール別に示します。完全なAPI一覧ではありません。使い方は[概要](Overview.md)、設計上の関係は[アーキテクチャ](Architecture.md)を参照してください。
 
@@ -43,6 +43,7 @@
 - **閉じる操作とEsc**：OKボタンだけの種別（情報・注意・エラー）は`true`、選択を求める種別（`ShowWarningAsync`、`ShowConfirmAsync`）は`false`として完了します。`ShowWarningAsync`は、OKが`true`、取消・Esc・ウィンドウを閉じるが`false`、表示不能が`null`です。`ShowGenericDialogAsync`で閉じた場合は`false`です。3ボタンでは、Escまたはウィンドウを閉じると`Third`です。
 - **`ShowThreeButtonDialogAsync`（既定インターフェースメソッド）**：`IDialogService`の既定実装は`NotSupportedException`を投げます。3ボタンに対応する実装（`DialogService`）だけがオーバーライドします。独自実装でこのメソッドを使う場合は、実装側で対応してください。
 - **`DialogTextProvider`**：アプリ起動時に1回設定します。各プロパティは`Func<string>`で、ダイアログを生成するたびに呼び出されます（言語切替に追従できます）。`null`は設定しないでください（検証はしません）。スレッド安全ではなく、設定は起動時のUIスレッドで行います。
+- **パス一覧**：`GenericDialogOptions.PathItems`に`DialogPathItem(Label, Path)`を渡すと、本文の下に見出しとパスを一覧表示します。パスは1行で表示し、収まらない場合は途中を省略します（`PathSegmentEllipsis`）。ツールチップで全体を確認できます。`Label`は表示言語に合わせた文言を呼び出し側が渡します。既定は空で、本文だけを表示します。ダイアログの幅は変わりません。
 - **`GenericDialogViewModel`**：アプリが共通ダイアログを直接生成する場合に使います。`CompletionSource`はダイアログの完了結果（`bool?`）を表します。列番号・既定ボタンなど、レイアウト用のプロパティは安定した契約ではありません。
 
 ## WindowServices（`libQBAvalonia.WindowServices`）
