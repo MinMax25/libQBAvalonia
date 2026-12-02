@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/MinMax25/libQBAvalonia/blob/main/LICENSE.txt)
 [![.NET](https://img.shields.io/badge/.NET-10.0-blueviolet)](https://dotnet.microsoft.com/)
-[![Avalonia UI](https://img.shields.io/badge/Avalonia%20UI-12.2.0-purple)](https://avaloniaui.net/)
+[![Avalonia UI](https://img.shields.io/badge/Avalonia%20UI-12.2.1-purple)](https://avaloniaui.net/)
 [![NuGet](https://img.shields.io/nuget/v/libQBAvalonia)](https://www.nuget.org/packages/libQBAvalonia)
 [![CI](https://github.com/MinMax25/libQBAvalonia/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MinMax25/libQBAvalonia/actions/workflows/ci.yml)
 
@@ -30,10 +30,11 @@ QBシリーズのAvaloniaデスクトップアプリケーションで共用す�
 | 項目 | 内容 |
 |---|---|
 | Target Framework | `net10.0` |
-| UI | Avalonia 12.2.0 |
+| UI | Avalonia 12.2.1 |
 | 対象 | **デスクトップ向け**（`IClassicDesktopStyleApplicationLifetime` を使うAvaloniaデスクトップアプリ） |
 | 対象外 | モバイル、ブラウザ、AOT・トリミング |
-| 主な依存 | Avalonia 12.2.0、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.0、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
+| 対応OS | **Windows が主対象**です。Linux・macOS は**実験的・参考対応**で、全環境での正常動作は保証しません |
+| 主な依存 | Avalonia 12.2.1、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.1、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
 
 ## 導入
 
@@ -134,7 +135,7 @@ store.Save(settings);
 - デスクトップ向けです。モバイルとブラウザは対象外です。AOT・トリミングには対応していません。
 - `LocalizationManager` と `DialogTextProvider` は、アプリ起動時に設定し、以後は変更しない前提です。スレッド安全ではありません。
 - `DialogService` は、MainWindowがない場合に例外を投げず、キャンセル相当の値を返します。`WindowService` と `ProgressDialogService` は、ownerが得られない場合に例外を投げます。契約の詳細は [ClassReference](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/ClassReference.md) を参照してください。
-- 動作確認の状況：CI（GitHub Actions、CI #8 / コミット `223e75f`）では、Windows x64（`windows-2025`）・Linux x64（`ubuntu-24.04`）・macOS ARM64（`macos-15`）のデスクトップ 3 OS で Debug/Release のビルドと単体・Headless テスト（画面表示なし）を実行し、各構成 181/181 PASS（スキップ 0、警告 0）を確認しています。実画面での動作確認の範囲は、リリースノートに記載します。**LinuxおよびmacOSの実画面デスクトップでの動作は確認していません**。CIや単体・Headlessテストの成功は、実画面での動作確認や全環境での動作保証を意味しません。
+- 動作確認の状況：CI（GitHub Actions、CI #8 / コミット `223e75f`）では、Windows x64（`windows-2025`）・Linux x64（`ubuntu-24.04`）・macOS ARM64（`macos-15`）のデスクトップ 3 OS で Debug/Release のビルドと単体・Headless テスト（画面表示なし）を実行し、各構成 181/181 PASS（スキップ 0、警告 0）を確認しています。実画面での動作確認の範囲は、リリースノートに記載します。**Linux の実画面での確認は、本ライブラリを使うテンプレートアプリ（QBTemplate）を Ubuntu 24.04.5 LTS（x86_64、VMware 上、GNOME・Wayland、`ja_JP.UTF-8`）で起動し、基本操作を確認した限定的な範囲だけで、他の環境は未確認です。macOS の実機は未検証です**。CIや単体・Headlessテストの成功は、実画面での動作確認や全環境での動作保証を意味しません。
 - テスト責務の境界：ライブラリ自身のテスト（181 件）は各サービス・コントロール・ローカライズ・設定ストア等の契約を検証します。利用側アプリの起動処理、DI 構成、XAML・リソース解決、実データ連携、および実機 GUI の確認は利用側アプリの責務です。詳細は [TestingGuide](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/TestingGuide.md) を参照してください。
 
 ## ソースからのビルド・テスト
