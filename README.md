@@ -10,7 +10,7 @@ A shared Avalonia desktop application library for the QB series. It provides dia
 
 QBシリーズのAvaloniaデスクトップアプリケーションで共用するUI・アプリケーション基盤ライブラリです。アプリ固有の機能から独立した共通サービスや表示補助を提供します。
 
-現在のパッケージバージョンは `1.0.0`、Target Frameworkは `net10.0` です。
+現在のパッケージバージョンは `1.1.0`、Target Frameworkは `net10.0` です。
 
 ## 主な機能
 

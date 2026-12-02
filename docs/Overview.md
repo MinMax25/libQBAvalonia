@@ -9,7 +9,7 @@ libQBAvaloniaはQBシリーズのAvaloniaアプリケーションで再利用す
 | 項目 | 現行構成 |
 |---|---|
 | Target Framework | `net10.0` |
-| ライブラリのバージョン | `1.0.0` |
+| ライブラリのバージョン | `1.1.0` |
 | UI | Avalonia 12.2.1 |
 | 対象環境 | デスクトップ向け（`IClassicDesktopStyleApplicationLifetime` を使うAvaloniaデスクトップアプリ）。モバイル・ブラウザ、AOT・トリミングは対象外 |
 | Nullable参照型 | 有効 |
