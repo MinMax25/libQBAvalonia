@@ -10,10 +10,10 @@ libQBAvaloniaはQBシリーズのAvaloniaアプリケーションで再利用す
 |---|---|
 | Target Framework | `net10.0` |
 | ライブラリのバージョン | `1.0.0` |
-| UI | Avalonia 12.2.0 |
+| UI | Avalonia 12.2.1 |
 | 対象環境 | デスクトップ向け（`IClassicDesktopStyleApplicationLifetime` を使うAvaloniaデスクトップアプリ）。モバイル・ブラウザ、AOT・トリミングは対象外 |
 | Nullable参照型 | 有効 |
-| 主な依存 | Avalonia 12.2.0、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.0、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
+| 主な依存 | Avalonia 12.2.1、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.1、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
 | ライセンス | MIT（[LICENSE.txt](../LICENSE.txt)） |
 
 上記は`libQBAvalonia.csproj`に記載された構成です。利用アプリの依存パッケージや対応環境は、ライブラリの構成とは別に確認してください。
@@ -54,7 +54,7 @@ libQBAvaloniaはQBシリーズのAvaloniaアプリケーションで再利用す
 | 第 3 層（実機 GUI スモーク） | 対象外（利用側アプリ経由で確認） | 各対象 OS 実機での起動、OS 標準ダイアログ、表示・入力・再起動永続化の確認 |
 | 第 4 層（外部連携） | 対象外 | 製品固有の外部アプリ・機器・サービスとの連携確認 |
 
-`libQBAvalonia` の 3 OS CI（CI #8 / コミット `223e75f`）では、Windows x64・Linux x64・macOS ARM64 の Debug/Release で各 181/181 PASS（スキップ 0、警告 0）を確認しています。これは第 1・2 層の検証実績であり、Linux・macOS の実画面 GUI や未検証環境での動作を保証しません。利用側アプリでの Headless テスト実装指針と保証範囲の詳細は、[テストガイド](TestingGuide.md)を参照してください。
+`libQBAvalonia` の 3 OS CI（CI #8 / コミット `223e75f`、Avalonia 12.2.0 構成）では、Windows x64・Linux x64・macOS ARM64 の Debug/Release で各 181/181 PASS（スキップ 0、警告 0）を確認しています。これは第 1・2 層の検証実績であり、Linux・macOS の実画面 GUI や未検証環境での動作を保証しません。現行の Avalonia 12.2.1 構成の CI は未実施です（ローカルの Windows 実行は 186/186 PASS）。利用側アプリでの Headless テスト実装指針と保証範囲の詳細は、[テストガイド](TestingGuide.md)を参照してください。
 
 ## 導入・ビルド
 

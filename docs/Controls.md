@@ -1,9 +1,9 @@
 # libQBAvalonia 共通UI拡張
 
 更新者：ClaudeC
-最終更新日時：2026-12-01 10:36
+最終更新日時：2026-12-02 16:42
 
-Avalonia 12.2.0のFluentThemeで使う例です。必要なStyleIncludeだけをアプリの `Application.Styles` に追加してください。
+Avalonia 12.2.1のFluentThemeで使う例です。必要なStyleIncludeだけをアプリの `Application.Styles` に追加してください。
 
 ```xml
 <Application.Styles>
@@ -128,7 +128,7 @@ DialogTextProvider.ClearButtonTooltip = () => LocalizationManager.Instance.Requi
                       FlyoutClosed="OnColorFlyoutClosed" />
 ```
 
-`Color` は Avalonia.Media.Color のTwoWay既定StyledPropertyです。`IsAlphaEnabled` と `IsAlphaVisible` は既定でtrueです。編集操作は色を即時反映します。`FlyoutOpened` と `FlyoutClosed` は実際の開閉を通知し、コードビハインドやイベントを扱うBehaviorで利用できます。DataContext切替とVisualTree離脱でもFlyoutを閉じるため、履歴等の処理はOpened時点の対象を記録しClosedで終了します。アクセシビリティ名の既定は英語の `Color` です。上の例のように `AutomationProperties.Name` を指定すると置き換わります。表示言語に追従させる場合は `{loc:Loc ...}` でBindingします。ライブラリのNuGet依存には Avalonia.Controls.ColorPicker 12.2.0 が含まれます。
+`Color` は Avalonia.Media.Color のTwoWay既定StyledPropertyです。`IsAlphaEnabled` と `IsAlphaVisible` は既定でtrueです。編集操作は色を即時反映します。`FlyoutOpened` と `FlyoutClosed` は実際の開閉を通知し、コードビハインドやイベントを扱うBehaviorで利用できます。DataContext切替とVisualTree離脱でもFlyoutを閉じるため、履歴等の処理はOpened時点の対象を記録しClosedで終了します。アクセシビリティ名の既定は英語の `Color` です。上の例のように `AutomationProperties.Name` を指定すると置き換わります。表示言語に追従させる場合は `{loc:Loc ...}` でBindingします。ライブラリのNuGet依存には Avalonia.Controls.ColorPicker 12.2.1 が含まれます。
 
 ## ライセンス
 
