@@ -100,4 +100,38 @@ public class LocalizationKeyTests
         Assert.False(string.IsNullOrEmpty(manager.Require<TestResources>("Title_TextInput")));
         Assert.Throws<KeyNotFoundException>(() => manager.Require<TestResources>("NoSuchKey_ForTest"));
     }
+
+    [Fact]
+    public void LocalizationManager_FollowsDynamicLanguageSwitchAndRaisesPropertyChanged()
+    {
+        var manager = LocalizationManager.Instance;
+        manager.RegisterResourceManager("Test.Dynamic", new FakeResourceManager());
+
+        var changed = new List<string>();
+        PropertyChangedEventHandler handler = (_, e) => changed.Add(e.PropertyName ?? string.Empty);
+        manager.PropertyChanged += handler;
+
+        try
+        {
+            manager.SetCulture("en-US");
+            Assert.Equal("Same", manager["Test.Dynamic.KeyA"]);
+            Assert.Equal("Same", manager["Test.Dynamic.KeyB"]);
+
+            changed.Clear();
+            manager.SetCulture("ja-JP");
+
+            Assert.NotEmpty(changed);
+            Assert.Equal("エー", manager["Test.Dynamic.KeyA"]);
+            Assert.Equal("ビー", manager["Test.Dynamic.KeyB"]);
+
+            manager.SetCulture("en-US");
+            Assert.Equal("Same", manager["Test.Dynamic.KeyA"]);
+            Assert.Equal("Same", manager["Test.Dynamic.KeyB"]);
+        }
+        finally
+        {
+            manager.PropertyChanged -= handler;
+            manager.SetCulture("en-US");
+        }
+    }
 }
