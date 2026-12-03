@@ -134,11 +134,11 @@ $deps = @{}
 foreach ($d in @($group[0].dependency)) { if ($d) { $deps[$d.id] = $d.version } }
 $expectedDeps = @{}
 foreach ($pkgRef in $csproj.SelectNodes('//PackageReference')) { $expectedDeps[$pkgRef.GetAttribute('Include')] = $pkgRef.GetAttribute('Version') }
-$depsEqual = ($deps.Count -eq $expectedDeps.Count -and $deps.Count -eq 7)
+$depsEqual = ($deps.Count -eq $expectedDeps.Count)
 foreach ($k in $expectedDeps.Keys) { if (-not $deps.ContainsKey($k) -or $deps[$k] -cne $expectedDeps[$k]) { $depsEqual = $false } }
-Test-Check '直接依存が7件で、csprojのPackageReferenceとバージョンまで一致' $depsEqual "件数 $($deps.Count)"
-$forbiddenDep = '(?i)xunit|Microsoft\.NET\.Test|Microsoft\.Testing|TestPlatform|Avalonia\.Headless|Avalonia\.Themes'
-Test-Check '依存にテスト関連・テーマパッケージがない' (@($deps.Keys | Where-Object { $_ -match $forbiddenDep }).Count -eq 0)
+Test-Check '直接依存がcsprojのPackageReferenceとバージョンまで一致' $depsEqual "件数 $($deps.Count)"
+$forbiddenDep = '(?i)xunit|Microsoft\.NET\.Test|Microsoft\.Testing|TestPlatform|Avalonia\.Headless|Avalonia\.Themes|^Material\.Icons(?:\.|$)'
+Test-Check '依存にテスト関連・テーマパッケージ・Material.Iconsがない' (@($deps.Keys | Where-Object { $_ -match $forbiddenDep }).Count -eq 0)
 
 $sn = Read-Nuspec $snupkg
 Test-Check 'snupkgのnuspec: SymbolsPackage型・repository commit' (($sn.package.metadata.packageTypes.packageType.name -ceq 'SymbolsPackage') -and ($sn.package.metadata.repository.commit -ceq $ExpectedCommit))

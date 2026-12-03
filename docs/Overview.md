@@ -1,5 +1,8 @@
 # libQBAvalonia 概要
 
+更新者：Codex
+最終更新日時：2026-12-03 13:52
+
 ## 目的と位置づけ
 
 libQBAvaloniaはQBシリーズのAvaloniaアプリケーションで再利用する、UI・アプリケーション基盤ライブラリです。WPF用の`libQB`とは別実装です。ライブラリ自身はアプリの起動処理やComposition Rootを所有しません。
@@ -9,11 +12,11 @@ libQBAvaloniaはQBシリーズのAvaloniaアプリケーションで再利用す
 | 項目 | 現行構成 |
 |---|---|
 | Target Framework | `net10.0` |
-| ライブラリのバージョン | `1.1.0` |
+| ライブラリのバージョン | `2.0.0` |
 | UI | Avalonia 12.2.1 |
 | 対象環境 | デスクトップ向け（`IClassicDesktopStyleApplicationLifetime` を使うAvaloniaデスクトップアプリ）。モバイル・ブラウザ、AOT・トリミングは対象外 |
 | Nullable参照型 | 有効 |
-| 主な依存 | Avalonia 12.2.1、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.1、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
+| 主な依存 | Avalonia 12.2.1、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.1、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Tomlyn 2.11.1 |
 | ライセンス | MIT（[LICENSE.txt](../LICENSE.txt)） |
 
 上記は`libQBAvalonia.csproj`に記載された構成です。利用アプリの依存パッケージや対応環境は、ライブラリの構成とは別に確認してください。

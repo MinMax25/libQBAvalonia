@@ -10,7 +10,7 @@ A shared Avalonia desktop application library for the QB series. It provides dia
 
 QBシリーズのAvaloniaデスクトップアプリケーションで共用するUI・アプリケーション基盤ライブラリです。アプリ固有の機能から独立した共通サービスや表示補助を提供します。
 
-現在のパッケージバージョンは `1.1.0`、Target Frameworkは `net10.0` です。
+現在のバージョンは `2.0.0`、Target Frameworkは `net10.0` です。
 
 ## 主な機能
 
@@ -34,23 +34,25 @@ QBシリーズのAvaloniaデスクトップアプリケーションで共用す�
 | 対象 | **デスクトップ向け**（`IClassicDesktopStyleApplicationLifetime` を使うAvaloniaデスクトップアプリ） |
 | 対象外 | モバイル、ブラウザ、AOT・トリミング |
 | 対応OS | **Windows が主対象**です。Linux・macOS は**実験的・参考対応**で、全環境での正常動作は保証しません |
-| 主な依存 | Avalonia 12.2.1、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.1、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Material.Icons.Avalonia 3.0.2、Tomlyn 2.11.1 |
+| 主な依存 | Avalonia 12.2.1、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.1、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Tomlyn 2.11.1 |
 
 ## 導入
 
 ```sh
-dotnet add package libQBAvalonia --version 1.0.0
+dotnet add package libQBAvalonia --version 2.0.0
 ```
 
 または、プロジェクトファイルに追加します。
 
 ```xml
-<PackageReference Include="libQBAvalonia" Version="1.0.0" />
+<PackageReference Include="libQBAvalonia" Version="2.0.0" />
 ```
 
 ## 最小の使い方
 
 ### ダイアログ
+
+Material.Iconsへの依存を廃止し、独自のGeometryによる標準ダイアログアイコンを内蔵しています。カスタムダイアログでは `Icon` にAvaloniaの `Geometry` を指定し、`IconColor` で色を指定できます。アイコンを表示しない場合は `Icon = null` を指定します。1.xと以前のプレビューからの移行は [ダイアログアイコンの移行ガイド](docs/DialogIconMigration.md) を参照してください。
 
 DIコンテナーへ登録して利用します。
 

@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:vm="using:libQBAvalonia.DialogServices"
     x:DataType="vm:GenericDialogViewModel"
     mc:Ignorable="d"
@@ -31,9 +30,11 @@
         <vm:GenericDialogViewModel />
     </Design.DataContext>
     <Grid Margin="24" Width="440" MaxWidth="440" RowDefinitions="Auto,*,Auto">
-        <Grid Grid.Row="0" ColumnDefinitions="28,*" ColumnSpacing="10" Margin="0 0 0 12">
-            <mi:MaterialIcon Width="28" Height="28" Kind="{Binding IconKind}" Foreground="{Binding IconColor}" />
-            <TextBlock Grid.Column="1" FontSize="18" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0 0 0 12">
+            <PathIcon x:Name="DialogIcon" Width="28" Height="28" Margin="0,0,10,0"
+                      Data="{Binding Icon}" Foreground="{Binding IconColor}"
+                      IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock x:Name="DialogTitle" Grid.Column="1" FontSize="18" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
         </Grid>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="320" Margin="0 0 0 20">

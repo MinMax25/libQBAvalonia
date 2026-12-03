@@ -1,7 +1,7 @@
 # libQBAvalonia 主要公開型リファレンス
 
-更新者：ClaudeC
-最終更新日時：2026-12-01 10:36
+更新者：Codex
+最終更新日時：2026-12-03 12:00
 
 現行`libQBAvalonia`ソースの主要な公開型・利用上の契約を、モジュール別に示します。完全なAPI一覧ではありません。使い方は[概要](Overview.md)、設計上の関係は[アーキテクチャ](Architecture.md)を参照してください。
 
@@ -32,7 +32,7 @@
 | `ShowInformationAsync` / `ShowAlertAsync` / `ShowErrorAsync` | 情報・注意・エラー通知 |
 | `ShowWarningAsync` / `ShowConfirmAsync` | 警告・確認。結果は`bool?` |
 
-`DialogService`（sealed）が実装しています。`GenericDialogOptions`はタイトル、本文、アイコン、ボタン表示などを保持し、`Create(DialogType, message, title)`で生成できます。`DialogTextProvider`は表示用テキストの供給元です。
+`DialogService`（sealed）が実装しています。`GenericDialogOptions`はタイトル、本文、アイコン、ボタン表示などを保持し、`Create(DialogType, message, title)`で内蔵アイコンを持つオプションを生成できます。`Icon`（`Geometry?`）で形状を置換し、`null`で省略できます。`IconColor`（`IBrush`）は前景色です。詳細は[移行ガイド](DialogIconMigration.md)を参照してください。`DialogTextProvider`は表示用テキストの供給元です。
 
 ### DialogServicesの契約
 

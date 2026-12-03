@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -59,6 +60,109 @@ public class DialogServiceTests
 
     private static void PressEscape(Window dialog)
         => dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
+    [Theory]
+    [InlineData(DialogType.Information, "DialogInformationIcon")]
+    [InlineData(DialogType.Alert, "DialogAlertIcon")]
+    [InlineData(DialogType.Warning, "DialogWarningIcon")]
+    [InlineData(DialogType.Error, "DialogErrorIcon")]
+    [InlineData(DialogType.Confirm, "DialogConfirmIcon")]
+    public async Task StandardDialogDisplaysTheExpectedGeometry(DialogType type, string expectedKey)
+    {
+        await WithMainWindow(async owner =>
+        {
+            var service = new DialogService();
+            Task task = type switch
+            {
+                DialogType.Information => service.ShowInformationAsync("m"),
+                DialogType.Alert => service.ShowAlertAsync("m"),
+                DialogType.Warning => service.ShowWarningAsync("m"),
+                DialogType.Error => service.ShowErrorAsync("m"),
+                DialogType.Confirm => service.ShowConfirmAsync("m"),
+                _ => throw new ArgumentOutOfRangeException(nameof(type))
+            };
+            var dialog = ShownDialog(owner);
+            var icon = dialog.FindControl<PathIcon>("DialogIcon")!;
+            var dictionary = (ResourceDictionary)AvaloniaXamlLoader.Load(
+                new Uri("avares://libQBAvalonia/DialogServices/DialogIcons.axaml"));
+            var geometry = Assert.IsType<StreamGeometry>(icon.Data);
+            var expected = Assert.IsType<StreamGeometry>(dictionary[expectedKey]);
+            Assert.True(icon.IsVisible);
+            Assert.Equal(expected.Bounds, geometry.Bounds);
+            Assert.True(geometry.Bounds.Width > 0 && geometry.Bounds.Height > 0);
+            var actualPattern = FillPattern(geometry);
+            Assert.Equal(FillPattern(expected), actualPattern);
+            foreach (var otherKey in dictionary.Keys.Where(key => !Equals(key, expectedKey)))
+            {
+                var otherGeometry = Assert.IsType<StreamGeometry>(dictionary[otherKey]);
+                Assert.NotEqual(FillPattern(otherGeometry), actualPattern);
+            }
+
+            PressEscape(dialog);
+            await task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        });
+    }
+
+    private static string FillPattern(Geometry geometry)
+    {
+        var samples = from y in Enumerable.Range(0, 24)
+                      from x in Enumerable.Range(0, 24)
+                      select geometry.FillContains(new Point(x + 0.5, y + 0.5)) ? '#' : '.';
+        return new string(samples.ToArray());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CustomDialogUsesTheSuppliedGeometryAndColor(bool threeButtons)
+    {
+        await WithMainWindow(async owner =>
+        {
+            var geometry = new RectangleGeometry(new Rect(0, 0, 8, 12));
+            var service = new DialogService();
+            Task task = threeButtons
+                ? service.ShowThreeButtonDialogAsync(new ThreeButtonDialogOptions { Icon = geometry, IconColor = Brushes.Purple })
+                : service.ShowGenericDialogAsync(new GenericDialogOptions { Icon = geometry, IconColor = Brushes.Purple });
+            var dialog = ShownDialog(owner);
+            var icon = dialog.FindControl<PathIcon>("DialogIcon")!;
+            Assert.True(icon.IsVisible);
+            Assert.Same(geometry, icon.Data);
+            Assert.Same(Brushes.Purple, icon.Foreground);
+
+            PressEscape(dialog);
+            await task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NullIconHidesTheIconAndDoesNotReserveTitleSpace(bool explicitlyCleared)
+    {
+        await WithMainWindow(async owner =>
+        {
+            var options = explicitlyCleared
+                ? GenericDialogOptions.Create(DialogType.Warning, "m")
+                : new GenericDialogOptions { Title = "title" };
+            if (explicitlyCleared)
+            {
+                Assert.NotNull(options.Icon);
+                options.Icon = null;
+            }
+
+            var task = new DialogService().ShowGenericDialogAsync(options);
+            var dialog = ShownDialog(owner);
+            dialog.UpdateLayout();
+            var icon = dialog.FindControl<PathIcon>("DialogIcon")!;
+            var title = dialog.FindControl<TextBlock>("DialogTitle")!;
+            Assert.Null(icon.Data);
+            Assert.False(icon.IsVisible);
+            Assert.Equal(0, title.Bounds.X);
+
+            PressEscape(dialog);
+            await task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        });
+    }
 
     #region パス一覧
 

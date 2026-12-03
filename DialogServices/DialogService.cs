@@ -140,7 +140,7 @@ public sealed class DialogService
         {
             Title = options.Title,
             Message = options.Message,
-            IconKind = options.IconKind,
+            Icon = options.Icon,
             IconColor = options.IconColor,
             OkButtonText = options.OkButtonText,
             CancelButtonText = options.CancelButtonText,
