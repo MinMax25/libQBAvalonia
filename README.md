@@ -1,5 +1,7 @@
 # libQBAvalonia
 
+**English** | [日本語](README.ja.md)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/MinMax25/libQBAvalonia/blob/main/LICENSE.txt)
 [![.NET](https://img.shields.io/badge/.NET-10.0-blueviolet)](https://dotnet.microsoft.com/)
 [![Avalonia UI](https://img.shields.io/badge/Avalonia%20UI-12.2.1-purple)](https://avaloniaui.net/)
@@ -8,53 +10,51 @@
 
 A shared Avalonia desktop application library for the QB series. It provides dialog services, progress reporting, localization, settings management, and undo/redo support for Avalonia desktop applications on .NET 10.
 
-QBシリーズのAvaloniaデスクトップアプリケーションで共用するUI・アプリケーション基盤ライブラリです。アプリ固有の機能から独立した共通サービスや表示補助を提供します。
+The current version is `2.0.0`, targeting `net10.0`.
 
-現在のバージョンは `2.0.0`、Target Frameworkは `net10.0` です。
+## Features
 
-## 主な機能
+- Common message, file/folder selection, and three-button dialogs
+- Modal window service using ViewModels resolved through DI
+- Overlay/modal progress reporting and cancellation
+- Undo/redo history and property change actions
+- Localization integrating ResourceManager and external resx language packs (AXAML references using `{loc:Loc …}` and runtime language switching)
+- Generic TOML settings store (corruption detection and backup)
+- Avalonia UI helpers (ComboBoxHelper, FlyoutColorPicker with open/close notifications, DataGrid item counts and interaction behaviors, context menu behaviors, and value converters)
+- Attribute metadata expressing DI registration intent
 
-- 共通メッセージダイアログ、ファイル／フォルダー選択、3ボタン選択ダイアログ
-- DIから解決したViewModelを使うモーダルWindowサービス
-- Overlay／Modalの進捗表示とキャンセル
-- Undo/Redoの履歴管理とプロパティ変更アクション
-- ResourceManagerと外部resx言語パックを統合するローカライズ基盤（`{loc:Loc …}` によるAXAMLからの参照、実行中の言語切り替え）
-- TOML形式の汎用設定ストア（破損の検出とバックアップ）
-- Avaloniaの表示補助（ComboBoxHelper、開閉通知付きFlyoutColorPicker、DataGridの件数表示と操作Behavior、コンテキストメニューBehavior、値コンバーター）
-- DI登録意図を表す属性メタデータ
+Startup, DI container construction and attribute scanning, navigation, and application-specific settings models are not included. Implement these in the consuming application.
 
-起動処理、DIコンテナーの構築と属性のスキャン、画面遷移、アプリ固有の設定モデルは含みません。これらは利用側アプリケーションで実装します。
+## Requirements and scope
 
-## 動作環境と対応範囲
-
-| 項目 | 内容 |
+| Item | Details |
 |---|---|
 | Target Framework | `net10.0` |
 | UI | Avalonia 12.2.1 |
-| 対象 | **デスクトップ向け**（`IClassicDesktopStyleApplicationLifetime` を使うAvaloniaデスクトップアプリ） |
-| 対象外 | モバイル、ブラウザ、AOT・トリミング |
-| 対応OS | **Windows が主対象**です。Linux・macOS は**実験的・参考対応**で、全環境での正常動作は保証しません |
-| 主な依存 | Avalonia 12.2.1、Avalonia.Controls.DataGrid 12.1.2、Avalonia.Controls.ColorPicker 12.2.1、Xaml.Behaviors.Avalonia 12.2.0、CommunityToolkit.Mvvm 8.4.2、Tomlyn 2.11.1 |
+| Scope | **Desktop** (Avalonia applications using `IClassicDesktopStyleApplicationLifetime`) |
+| Out of scope | Mobile, browser, AOT and trimming |
+| Operating systems | **Windows is the primary target**. Linux and macOS are experimental/reference support; correct operation in all environments is not guaranteed |
+| Main dependencies | Avalonia 12.2.1, Avalonia.Controls.DataGrid 12.1.2, Avalonia.Controls.ColorPicker 12.2.1, Xaml.Behaviors.Avalonia 12.2.0, CommunityToolkit.Mvvm 8.4.2, Tomlyn 2.11.1 |
 
-## 導入
+## Installation
 
 ```sh
 dotnet add package libQBAvalonia --version 2.0.0
 ```
 
-または、プロジェクトファイルに追加します。
+Or add to the project file:
 
 ```xml
 <PackageReference Include="libQBAvalonia" Version="2.0.0" />
 ```
 
-## 最小の使い方
+## Minimal usage
 
-### ダイアログ
+### Dialogs
 
-Material.Iconsへの依存を廃止し、独自のGeometryによる標準ダイアログアイコンを内蔵しています。カスタムダイアログでは `Icon` にAvaloniaの `Geometry` を指定し、`IconColor` で色を指定できます。アイコンを表示しない場合は `Icon = null` を指定します。1.xと以前のプレビューからの移行は [ダイアログアイコンの移行ガイド](docs/DialogIconMigration.md) を参照してください。
+The dependency on Material.Icons has been removed. Standard dialog icons use built-in custom Geometry. For custom dialogs, specify an Avalonia Geometry in `Icon` and its color in `IconColor`. Set `Icon = null` to hide the icon. For migration from 1.x and earlier previews, see the [dialog icon migration guide](docs/DialogIconMigration.md).
 
-DIコンテナーへ登録して利用します。
+Register the service with the DI container:
 
 ```csharp
 using libQBAvalonia.DialogServices;
@@ -62,22 +62,22 @@ using Microsoft.Extensions.DependencyInjection;
 
 services.AddSingleton<IDialogService, DialogService>();
 
-// ViewModelなどで利用
-bool? answer = await dialog.ShowConfirmAsync("保存しますか？");
+// Use in a ViewModel, for example
+bool? answer = await dialog.ShowConfirmAsync("Save changes?");
 if (answer == true)
 {
-    // 「はい」が選択された
+    // Yes was selected
 }
 
-// キャンセル、または表示できなかった場合は null
-string? path = await dialog.ShowOpenFileDialog("開く", "テキスト (*.txt)|*.txt");
+// Null if canceled or the dialog could not be displayed
+string? path = await dialog.ShowOpenFileDialog("Open", "Text (*.txt)|*.txt");
 ```
 
-ダイアログは、デスクトップ型lifetimeのMainWindowを親として表示します。MainWindowがない場合は、何も表示せず、キャンセル相当の値を返します（例外にはしません）。
+Dialogs use the desktop lifetime's MainWindow as owner. If no MainWindow exists, nothing is displayed and a cancellation-equivalent value is returned without throwing.
 
-### ローカライズ
+### Localization
 
-アプリ起動時に、利用側のResourcesクラスの `ResourceManager` を登録し、外部言語パックのフォルダーを指定します。
+At application startup, register the consuming application's Resources class ResourceManager and specify the external language pack directory.
 
 ```csharp
 using libQBAvalonia.Localization;
@@ -87,7 +87,7 @@ LocalizationManager.Instance.Initialize(Path.Combine(AppContext.BaseDirectory, "
 LocalizationManager.Instance.SetCulture("ja-JP");
 ```
 
-AXAMLからは、`グループ名.キー名` の形式で参照します。
+In AXAML, use the `group-name.key-name` format.
 
 ```xml
 <Window xmlns:loc="using:libQBAvalonia.Localization">
@@ -95,9 +95,9 @@ AXAMLからは、`グループ名.キー名` の形式で参照します。
 </Window>
 ```
 
-`LocalizationManager` はスレッド安全ではありません。登録と初期化はアプリ起動時のUIスレッドで行い、`SetCulture` もUIスレッドから呼び出してください。
+`LocalizationManager` is not thread-safe. Register and initialize on the UI thread at startup and call `SetCulture` on the UI thread.
 
-### 設定ストア
+### Settings store
 
 ```csharp
 using libQBAvalonia.Settings;
@@ -110,39 +110,39 @@ public sealed class AppSettings
 var store = new TomlSettingStore<AppSettings>(Path.Combine(settingsDirectory, "Setting.toml"));
 
 SettingLoadResult<AppSettings> result = store.Load();
-// result.Status は Loaded / FileNotFound / Invalid。Invalid の場合は既定値が返り、
-// 元のファイルは result.BackupPath にバックアップされます。
+// result.Status is Loaded / FileNotFound / Invalid. Invalid returns defaults,
+// and the original file is backed up to result.BackupPath.
 AppSettings settings = result.Settings;
 
 store.Save(settings);
 ```
 
-保存先と、破損時に起動を続けるか止めるかの判断は、利用側アプリの責務です。
+The consuming application is responsible for the storage location and deciding whether to continue or stop startup when corruption is detected.
 
-## ドキュメント
+## Documentation
 
-| 文書 | 内容 |
+| Document | Contents |
 |---|---|
-| [docs/Controls.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Controls.md) | 共通UIのStyle登録、AXAML例と公開契約 |
-| [docs/Overview.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Overview.md) | 対象環境、提供機能の一覧、利用アプリとの責務分担 |
-| [docs/Architecture.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Architecture.md) | 全体構成、UIサービス、UndoRedo、表示補助、永続化の位置づけ |
-| [docs/ClassReference.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/ClassReference.md) | 主要な公開型・APIのリファレンスと、各サービスの契約 |
-| [docs/Localization.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Localization.md) | `LocalizationManager`、キー解決、動的言語切り替え、外部言語パックの検証規則、RESXの形式 |
-| [docs/Settings.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Settings.md) | `ISettingStore<T>` / `TomlSettingStore<T>`、読み込み結果の分類、バックアップ、保存、例外 |
-| [docs/TestingGuide.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/TestingGuide.md) | テスト責務の分離、3 OS CI 検証実績と保証範囲、利用側アプリの Headless テスト指針 |
-| [ProgressServices/README.md](https://github.com/MinMax25/libQBAvalonia/blob/main/ProgressServices/README.md) | Overlay／Modal Progressの使用方法 |
+| [docs/Controls.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Controls.md) | Common UI style registration, AXAML examples and public contracts |
+| [docs/Overview.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Overview.md) | Supported environments, features and division of responsibilities |
+| [docs/Architecture.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Architecture.md) | Architecture, UI services, UndoRedo, UI helpers and persistence |
+| [docs/ClassReference.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/ClassReference.md) | Public types, API reference and service contracts |
+| [docs/Localization.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Localization.md) | LocalizationManager, key resolution, runtime switching, external language pack validation and RESX format |
+| [docs/Settings.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/Settings.md) | ISettingStore<T> / TomlSettingStore<T>, load result classification, backup, save and exceptions |
+| [docs/TestingGuide.md](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/TestingGuide.md) | Test responsibilities, three-OS CI results and guarantee scope, consuming application headless testing guidelines |
+| [ProgressServices/README.md](https://github.com/MinMax25/libQBAvalonia/blob/main/ProgressServices/README.md) | Overlay/modal progress usage |
 
-## サポート範囲と既知の制約
+## Support scope and known limitations
 
-- デスクトップ向けです。モバイルとブラウザは対象外です。AOT・トリミングには対応していません。
-- `LocalizationManager` と `DialogTextProvider` は、アプリ起動時に設定し、以後は変更しない前提です。スレッド安全ではありません。
-- `DialogService` は、MainWindowがない場合に例外を投げず、キャンセル相当の値を返します。`WindowService` と `ProgressDialogService` は、ownerが得られない場合に例外を投げます。契約の詳細は [ClassReference](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/ClassReference.md) を参照してください。
-- 動作確認の状況：**CI 実績（旧構成）**：CI（GitHub Actions、CI #8 / コミット `223e75f`、Avalonia 12.2.0 構成）では、Windows x64（`windows-2025`）・Linux x64（`ubuntu-24.04`）・macOS ARM64（`macos-15`）のデスクトップ 3 OS で Debug/Release のビルドと単体・Headless テスト（画面表示なし）を実行し、各構成 181/181 PASS（スキップ 0、警告 0）を確認しています。**現行構成（Avalonia 12.2.1）の CI は未実施**で、ローカルの Windows 実行（Debug/Release）では 186/186 PASS（警告 0）です。実画面での動作確認の範囲は、リリースノートに記載します。**Linux の実画面での確認は、本ライブラリを使うテンプレートアプリ（QBTemplate）を Ubuntu 24.04.5 LTS（x86_64、VMware 上、GNOME・Wayland、`ja_JP.UTF-8`）で起動し、基本操作を確認した限定的な範囲だけで、他の環境は未確認です。macOS の実機は未検証です**。CIや単体・Headlessテストの成功は、実画面での動作確認や全環境での動作保証を意味しません。
-- テスト責務の境界：ライブラリ自身のテスト（CI #8 時点で 181 件、現行構成のローカル実行で 186 件）は各サービス・コントロール・ローカライズ・設定ストア等の契約を検証します。利用側アプリの起動処理、DI 構成、XAML・リソース解決、実データ連携、および実機 GUI の確認は利用側アプリの責務です。詳細は [TestingGuide](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/TestingGuide.md) を参照してください。
+- Desktop only; mobile and browser are out of scope. AOT and trimming are unsupported.
+- `LocalizationManager` and `DialogTextProvider` are intended to be configured at startup and not modified thereafter. They are not thread-safe.
+- `DialogService` returns a cancellation-equivalent value without throwing if MainWindow is absent. `WindowService` and `ProgressDialogService` throw if no owner is available. See [ClassReference](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/ClassReference.md) for contracts.
+- Verification status: **Previous CI configuration:** GitHub Actions CI #8 (commit `223e75f`, Avalonia 12.2.0) ran Debug/Release builds and unit/headless tests (without displaying windows) on Windows x64 (`windows-2025`), Linux x64 (`ubuntu-24.04`), and macOS ARM64 (`macos-15`), with 181/181 passing in each configuration (0 skipped, 0 warnings). **CI for the current Avalonia 12.2.1 configuration has not been run**; local Windows Debug/Release runs passed 186/186 (0 warnings). Actual GUI verification scope is documented in release notes. **Linux GUI verification is limited to launching the consuming template application QBTemplate on Ubuntu 24.04.5 LTS (x86_64, VMware VM, GNOME/Wayland, `ja_JP.UTF-8`) and checking basic operations; other environments remain unverified. macOS has not been tested on an actual machine.** Successful CI or unit/headless tests do not establish actual GUI operation or guarantee all environments.
+- Test responsibility boundary: the library's own tests (181 at CI #8, 186 in current local runs) verify contracts of services, controls, localization and settings stores. Application startup, DI configuration, XAML/resource resolution, real data integration and actual GUI verification are the consuming application's responsibility. See [TestingGuide](https://github.com/MinMax25/libQBAvalonia/blob/main/docs/TestingGuide.md).
 
-## ソースからのビルド・テスト
+## Build and test from source
 
-.NET 10 SDK以降が必要です。
+.NET 10 SDK or later is required.
 
 ```sh
 dotnet restore libQBAvalonia.sln
@@ -150,10 +150,10 @@ dotnet build libQBAvalonia.sln -c Release
 dotnet test --solution libQBAvalonia.sln -c Release
 ```
 
-テストは、xUnit v3とMicrosoft.Testing.Platformを使用します（`global.json` で `dotnet test` のランナーを指定しています）。
+Tests use xUnit v3 and Microsoft.Testing.Platform (`global.json` specifies the `dotnet test` runner).
 
-## ライセンス
+## License
 
-MITライセンスです。詳細は [LICENSE.txt](https://github.com/MinMax25/libQBAvalonia/blob/main/LICENSE.txt) を参照してください。
+MIT License. See [LICENSE.txt](https://github.com/MinMax25/libQBAvalonia/blob/main/LICENSE.txt).
 
 Copyright (c) 2025 Min Max
